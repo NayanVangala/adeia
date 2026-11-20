@@ -103,24 +103,38 @@
      the water is free to leave the box its object was drawn in.
      Returns false when there is nothing on screen to rain, and the old
      in-place melt plays instead. */
-  const RAIN_MS = 1250;
+  const RAIN_MS = 1350;
   const hidden = [];
   const poster = new Image();
   poster.src = "/3d/hero.webp";
+  // The liquid renderer, loaded while the page is idle so it is ready by the click.
+  const loadRain3D = () => {
+    if (document.querySelector("script[data-rain3d]")) return;
+    const s = document.createElement("script");
+    s.type = "module";
+    s.src = "/rain3d.js";
+    s.dataset.rain3d = "";
+    document.head.append(s);
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(loadRain3D, { timeout: 2500 });
+  else setTimeout(loadRain3D, 1200);
 
   function rain() {
     const vw = innerWidth, vh = innerHeight;
+    // The liquid can afford finer beads than the flat version.
+    const live = typeof window.adeiaRain3D === "function";
+    const fine = live ? 0.8 : 1;
     const onScreen = (r) => r.width > 4 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
     const sources = [];
     for (const img of document.querySelectorAll('img[src*="/3d/icon-"], img[data-obj]')) {
       if (img.closest(".os-dock, .boot") || !img.complete || !img.naturalWidth) continue;
       const r = img.getBoundingClientRect();
-      if (onScreen(r)) sources.push({ pic: img, r, step: r.width > 200 ? 9 : 5 });
+      if (onScreen(r)) sources.push({ pic: img, r, step: r.width > 200 ? 9 * fine : 5 });
     }
     for (const hero of document.querySelectorAll(".desk__hero")) {
       const r = hero.getBoundingClientRect();
       const pic = hero.tagName === "IMG" ? hero : poster;
-      if (onScreen(r) && pic.complete && pic.naturalWidth) sources.push({ pic, r, step: 13, hero });
+      if (onScreen(r) && pic.complete && pic.naturalWidth) sources.push({ pic, r, step: 13 * fine, hero });
     }
     if (!sources.length) return false;
 
@@ -136,15 +150,15 @@
       try { px = probe.getImageData(0, 0, cols, rows).data; } catch { continue; }
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         const i = (y * cols + x) * 4;
-        if (px[i + 3] < 110) continue;
+        if (px[i + 3] < (live ? 70 : 110)) continue;
         const sx = r.width / cols, sy = r.height / rows;
         const fromBottom = 1 - (y + 0.5) / rows;
         beads.push({
           // Jittered off the sampling grid, so it reads as liquid, not pixels.
-          x: r.left + (x + 0.5 + (Math.random() - 0.5) * 0.7) * sx,
-          y: r.top + (y + 0.5 + (Math.random() - 0.5) * 0.7) * sy,
+          x: r.left + (x + 0.5 + (Math.random() - 0.5) * (live ? 0.35 : 0.7)) * sx,
+          y: r.top + (y + 0.5 + (Math.random() - 0.5) * (live ? 0.35 : 0.7)) * sy,
           vx: (Math.random() - 0.5) * 60, vy: 0,
-          rad: Math.min(sx, sy) * (0.5 + Math.random() * 0.22),
+          rad: Math.min(sx, sy) * (live ? 0.72 + Math.random() * 0.12 : 0.5 + Math.random() * 0.22),
           c: `${px[i]},${px[i + 1]},${px[i + 2]}`,
           // Bottom rows let go first; a little scatter so it drips, not slides.
           go: fromBottom * 380 + Math.random() * 260,
@@ -153,18 +167,27 @@
       }
     }
     if (!beads.length) return false;
-    if (beads.length > 2600) {
+    const MAX = live ? 6000 : 2600;
+    if (beads.length > MAX) {
       for (let i = beads.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [beads[i], beads[j]] = [beads[j], beads[i]]; }
-      beads.length = 2600;
+      beads.length = MAX;
     }
 
     /* The objects themselves go the instant their beads appear. */
-    document.documentElement.classList.add("is-raining");
-    for (const el of document.querySelectorAll("canvas.objects3d, .desk__hero, img[src*='/3d/icon-'], img[data-obj]")) {
-      if (el.closest(".os-dock")) continue;
-      hidden.push(el);
-      el.style.visibility = "hidden";
+    const vanish = () => {
+      document.documentElement.classList.add("is-raining");
+      for (const el of document.querySelectorAll("canvas.objects3d, .desk__hero, img[src*='/3d/icon-'], img[data-obj]")) {
+        if (el.closest(".os-dock")) continue;
+        hidden.push(el);
+        el.style.visibility = "hidden";
+      }
+    };
+
+    if (live) {
+      const bg = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || [237, 234, 235]).slice(0, 3).map((v) => v / 255);
+      if (window.adeiaRain3D(beads, { vw, vh, floor: vh - 8, bg })) { vanish(); return true; }
     }
+    vanish();
 
     const cv = document.createElement("canvas");
     cv.className = "rain";
