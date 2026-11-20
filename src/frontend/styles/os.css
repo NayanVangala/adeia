@@ -2457,3 +2457,21 @@ html.is-arriving img.dash-3d {
 .win--page .win__title {
   justify-content: flex-start;
 }
+
+/* ---------- the rain (transition.js) ----------
+   Over the page and the dock, under the bezel and the notch, so the water
+   lands on the inside edge of the screen. Labels leave with their files. */
+canvas.rain {
+  position: fixed;
+  inset: 0;
+  z-index: 66;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.is-raining .ico span,
+.is-raining .os-page-art {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}

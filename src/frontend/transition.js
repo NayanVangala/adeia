@@ -2,7 +2,8 @@
  * Adeia — moving between pages.
  *
  * Any same-origin link: the Explore dock folds away and, at the same moment,
- * whatever is on screen melts; then the page swooshes down (a cross-document
+ * whatever is on screen comes apart into water that falls to the bottom of
+ * the screen (the rain, below); then the page swooshes down (a cross-document
  * view transition, in os.css) to the next page, whose object reforms out of
  * the water.
  *
@@ -79,9 +80,164 @@
     busy = true;
     warm(url);
     dispatchEvent(new Event("adeia:dock-close"));
-    dispatchEvent(new CustomEvent("adeia:melt", { detail: { mode: hash(url.pathname + url.search) % 4, ms: MELT_MS } }));
-    setTimeout(() => { location.href = url.href; }, MELT_MS - 60);
+    const ms = rain() ? RAIN_MS : MELT_MS;
+    if (ms === MELT_MS) {
+      dispatchEvent(new CustomEvent("adeia:melt", { detail: { mode: hash(url.pathname + url.search) % 4, ms } }));
+    }
+    setTimeout(() => { location.href = url.href; }, ms - 60);
   });
 
-  addEventListener("pageshow", (e) => { if (e.persisted) busy = false; });
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    busy = false;
+    document.querySelector("canvas.rain")?.remove();
+    document.documentElement.classList.remove("is-raining");
+    for (const el of hidden.splice(0)) el.style.visibility = "";
+  });
+
+  /* ---------- the rain ----------
+     Leaving the page, every object on screen comes apart into beads of
+     its own colour, sampled from its picture, and the beads drop off it
+     bottom row first, fall the height of the screen under gravity, splash
+     on the bottom edge and pool there. One 2D canvas over everything, so
+     the water is free to leave the box its object was drawn in.
+     Returns false when there is nothing on screen to rain, and the old
+     in-place melt plays instead. */
+  const RAIN_MS = 1250;
+  const hidden = [];
+  const poster = new Image();
+  poster.src = "/3d/hero.webp";
+
+  function rain() {
+    const vw = innerWidth, vh = innerHeight;
+    const onScreen = (r) => r.width > 4 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
+    const sources = [];
+    for (const img of document.querySelectorAll('img[src*="/3d/icon-"], img[data-obj]')) {
+      if (img.closest(".os-dock, .boot") || !img.complete || !img.naturalWidth) continue;
+      const r = img.getBoundingClientRect();
+      if (onScreen(r)) sources.push({ pic: img, r, step: r.width > 200 ? 9 : 5 });
+    }
+    for (const hero of document.querySelectorAll(".desk__hero")) {
+      const r = hero.getBoundingClientRect();
+      const pic = hero.tagName === "IMG" ? hero : poster;
+      if (onScreen(r) && pic.complete && pic.naturalWidth) sources.push({ pic, r, step: 13, hero });
+    }
+    if (!sources.length) return false;
+
+    /* Beads: one per sampled opaque pixel, sized to tile the object. */
+    const beads = [];
+    const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    for (const { pic, r, step } of sources) {
+      const cols = Math.max(1, Math.round(r.width / step)), rows = Math.max(1, Math.round(r.height / step));
+      probe.canvas.width = cols; probe.canvas.height = rows;
+      probe.clearRect(0, 0, cols, rows);
+      try { probe.drawImage(pic, 0, 0, cols, rows); } catch { continue; }
+      let px;
+      try { px = probe.getImageData(0, 0, cols, rows).data; } catch { continue; }
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const i = (y * cols + x) * 4;
+        if (px[i + 3] < 110) continue;
+        const sx = r.width / cols, sy = r.height / rows;
+        const fromBottom = 1 - (y + 0.5) / rows;
+        beads.push({
+          // Jittered off the sampling grid, so it reads as liquid, not pixels.
+          x: r.left + (x + 0.5 + (Math.random() - 0.5) * 0.7) * sx,
+          y: r.top + (y + 0.5 + (Math.random() - 0.5) * 0.7) * sy,
+          vx: (Math.random() - 0.5) * 60, vy: 0,
+          rad: Math.min(sx, sy) * (0.5 + Math.random() * 0.22),
+          c: `${px[i]},${px[i + 1]},${px[i + 2]}`,
+          // Bottom rows let go first; a little scatter so it drips, not slides.
+          go: fromBottom * 380 + Math.random() * 260,
+          state: 0, flat: 0,
+        });
+      }
+    }
+    if (!beads.length) return false;
+    if (beads.length > 2600) {
+      for (let i = beads.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [beads[i], beads[j]] = [beads[j], beads[i]]; }
+      beads.length = 2600;
+    }
+
+    /* The objects themselves go the instant their beads appear. */
+    document.documentElement.classList.add("is-raining");
+    for (const el of document.querySelectorAll("canvas.objects3d, .desk__hero, img[src*='/3d/icon-'], img[data-obj]")) {
+      if (el.closest(".os-dock")) continue;
+      hidden.push(el);
+      el.style.visibility = "hidden";
+    }
+
+    const cv = document.createElement("canvas");
+    cv.className = "rain";
+    cv.setAttribute("aria-hidden", "true");
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = vw * dpr; cv.height = vh * dpr;
+    document.body.append(cv);
+    const g = cv.getContext("2d");
+    g.scale(dpr, dpr);
+
+    /* A highlight sprite laid over each bead's colour: a darker rim, a
+       bright glint up and to the left. Drawn once. */
+    const S = 64, hl = document.createElement("canvas");
+    hl.width = hl.height = S;
+    const h2 = hl.getContext("2d");
+    let grad = h2.createRadialGradient(S / 2, S / 2, S * 0.18, S / 2, S / 2, S / 2);
+    grad.addColorStop(0, "rgba(255,255,255,0)");
+    grad.addColorStop(0.75, "rgba(0,0,30,0.12)");
+    grad.addColorStop(1, "rgba(0,0,30,0.38)");
+    h2.fillStyle = grad; h2.beginPath(); h2.arc(S / 2, S / 2, S / 2, 0, 7); h2.fill();
+    grad = h2.createRadialGradient(S * 0.36, S * 0.32, 0, S * 0.36, S * 0.32, S * 0.2);
+    grad.addColorStop(0, "rgba(255,255,255,0.95)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    h2.fillStyle = grad; h2.beginPath(); h2.arc(S / 2, S / 2, S / 2, 0, 7); h2.fill();
+
+    const floor = vh - 8, G = 3400, splash = [];
+    const t0 = performance.now();
+    let last = t0;
+    const frame = (now) => {
+      if (!cv.isConnected) return;
+      const el = now - t0, dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      g.clearRect(0, 0, vw, vh);
+      for (const b of beads) {
+        if (b.state === 0 && el > b.go) b.state = 1;
+        if (b.state === 1) {
+          b.vy += G * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y + b.rad >= floor) {
+            b.y = floor - b.rad * 0.35;
+            b.state = 2;
+            const n = b.rad > 3 ? 2 : 1;
+            for (let k = 0; k < n; k++) splash.push({ x: b.x, y: floor - 2, vx: (Math.random() - 0.5) * 260, vy: -(180 + Math.random() * 260), rad: b.rad * 0.35, c: b.c, life: 1 });
+          }
+        }
+        if (b.state === 2) b.flat = Math.min(1, b.flat + dt * 7);
+        // Falling beads stretch along their speed; landed ones spread flat.
+        const stretch = b.state === 1 ? 1 + Math.min(b.vy / 1400, 0.9) : 1;
+        const rx = b.rad * (1 + b.flat * 1.4) / Math.sqrt(stretch), ry = b.rad * stretch * (1 - b.flat * 0.65);
+        const grow = b.state === 0 ? Math.min(1, el / 140) : 1;
+        g.save();
+        g.translate(b.x, b.y);
+        g.scale(grow, grow);
+        g.fillStyle = `rgba(${b.c},0.86)`;
+        g.beginPath();
+        g.ellipse(0, 0, rx, ry, 0, 0, 7);
+        g.fill();
+        g.drawImage(hl, -rx, -ry, rx * 2, ry * 2);
+        g.restore();
+      }
+      for (const s of splash) {
+        s.vy += G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 2.4;
+        if (s.life <= 0 || s.y > floor) continue;
+        g.globalAlpha = s.life;
+        g.fillStyle = `rgba(${s.c},0.9)`;
+        g.beginPath(); g.arc(s.x, s.y, Math.max(0.6, s.rad), 0, 7); g.fill();
+        g.drawImage(hl, s.x - s.rad, s.y - s.rad, s.rad * 2, s.rad * 2);
+        g.globalAlpha = 1;
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return true;
+  }
 })();
