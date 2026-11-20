@@ -142,7 +142,8 @@ async function start() {
   addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
 
   // Arriving from another page: start melted, then reform.
-  const a = arrival();
+  // The water rebuilds them instead when transition.js is pouring.
+  const a = document.documentElement.classList.contains("is-pouring") ? null : arrival();
   if (a) {
     for (const o of objects) { o.mode = a.form; o.melt = 1; }
   }

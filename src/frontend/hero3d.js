@@ -600,12 +600,24 @@ async function start() {
     tween(melted, 1, e.detail.ms, setMelt, (x) => Math.pow(x, 1.15));
   });
   addEventListener("pageshow", (e) => { if (e.persisted) setMelt(0); });
-  const came = arrival();
+  const came = document.documentElement.classList.contains("is-pouring") ? null : arrival();
   if (came) {
     setMode(came.form);
     setMelt(1);
     shown().then(() => setTimeout(() => tween(1, 0, 1600, setMelt, (x) => 1 - Math.pow(1 - x, 3)), 120));
   }
+  /* The wordmark exactly as it stands this instant, as a 2D canvas: the
+     rain samples it on the way out and the pour builds it on the way in,
+     so the water matches the pose the live object will be shown at. Read
+     in the same task as the render, before the drawing buffer is cleared. */
+  window.adeiaHeroSnap = () => {
+    frame(reduced ? 2.2 : 2.2 + clock.getElapsedTime());
+    const out = document.createElement("canvas");
+    out.width = canvas.width;
+    out.height = canvas.height;
+    out.getContext("2d").drawImage(canvas, 0, 0);
+    return out;
+  };
   dispatchEvent(new Event("adeia:hero-ready"));
 
   if (!reduced) renderer.setAnimationLoop(() => frame(2.2 + clock.getElapsedTime()));

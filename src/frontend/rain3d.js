@@ -122,75 +122,93 @@ const SURFACE_FS = `
     gl_FragColor = vec4(mix(uBg * sTint * sh * 0.35, c, inside), mix(sh, 1.0, inside));
   }`;
 
+/* One liquid: a canvas, a field target, the surface pass. `step(now)` is
+   handed the particle arrays to fill each frame and returns how many are
+   live; the engine splats and shades them. */
+function liquid({ vw, vh, bg, cap, step }) {
+  const canvas = document.createElement("canvas");
+  canvas.className = "rain";
+  canvas.setAttribute("aria-hidden", "true");
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false });
+  if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error("webgl2"); }
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(vw, vh, false);
+  renderer.setClearColor(0x000000, 0);
+
+  const pos = new Float32Array(cap * 3), color = new Float32Array(cap * 3), rad = new Float32Array(cap);
+  const geo = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
+  const radAttr = new THREE.BufferAttribute(rad, 1).setUsage(THREE.DynamicDrawUsage);
+  const colAttr = new THREE.BufferAttribute(color, 3).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute("position", posAttr);
+  geo.setAttribute("aRad", radAttr);
+  geo.setAttribute("aColor", colAttr);
+
+  const points = new THREE.Points(geo, new THREE.ShaderMaterial({
+    vertexShader: FIELD_VS, fragmentShader: FIELD_FS,
+    uniforms: { uScale: { value: dpr } },
+    transparent: true, depthTest: false, depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
+  }));
+  points.frustumCulled = false;
+  const fieldScene = new THREE.Scene();
+  fieldScene.add(points);
+  const fieldCam = new THREE.OrthographicCamera(0, vw, vh, 0, -1, 1);
+
+  const W = Math.round(vw * dpr), Hh = Math.round(vh * dpr);
+  const target = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, depthBuffer: false });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    vertexShader: SURFACE_VS, fragmentShader: SURFACE_FS,
+    uniforms: {
+      uField: { value: target.texture },
+      uTexel: { value: new THREE.Vector2(1 / W, 1 / Hh) },
+      uBg: { value: new THREE.Vector3(...bg) },
+    },
+    depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+  }));
+  quad.frustumCulled = false;
+  const surfScene = new THREE.Scene();
+  surfScene.add(quad);
+  const surfCam = new THREE.Camera();
+
+  const draw = (now) => {
+    const n = step(now, pos, rad, color);
+    geo.setDrawRange(0, n);
+    posAttr.needsUpdate = radAttr.needsUpdate = colAttr.needsUpdate = true;
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(fieldScene, fieldCam);
+    renderer.setRenderTarget(null);
+    renderer.clear();
+    renderer.render(surfScene, surfCam);
+  };
+  draw(performance.now());
+  document.body.append(canvas);
+  const loop = (now) => {
+    if (!canvas.isConnected) { renderer.dispose(); target.dispose(); return; }
+    draw(now);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return canvas;
+}
+
+const rgb = (c) => c.split(",").map((v) => v / 255);
+
+/* Leaving: the beads drip off their objects, fall, splash and pool. */
 window.adeiaRain3D = (beads, { vw, vh, floor, bg }) => {
-  let renderer;
   try {
-    const canvas = document.createElement("canvas");
-    canvas.className = "rain";
-    canvas.setAttribute("aria-hidden", "true");
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false });
-    if (!renderer.capabilities.isWebGL2) throw new Error("webgl2");
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(vw, vh, false);
-    renderer.setClearColor(0x000000, 0);
-
     const CAP = beads.length + 1800;
-    const pos = new Float32Array(CAP * 3), color = new Float32Array(CAP * 3), rad = new Float32Array(CAP);
-    const P = beads.map((b) => ({ ...b, g: 0.85 + Math.random() * 0.3, r0: b.rad }));
-    for (let i = 0; i < P.length; i++) {
-      const [r, g, b] = P[i].c.split(",").map((v) => v / 255);
-      color.set([r, g, b], i * 3);
-    }
-    const geo = new THREE.BufferGeometry();
-    const posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
-    const radAttr = new THREE.BufferAttribute(rad, 1).setUsage(THREE.DynamicDrawUsage);
-    const colAttr = new THREE.BufferAttribute(color, 3).setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute("position", posAttr);
-    geo.setAttribute("aRad", radAttr);
-    geo.setAttribute("aColor", colAttr);
-
-    const fieldMat = new THREE.ShaderMaterial({
-      vertexShader: FIELD_VS, fragmentShader: FIELD_FS,
-      uniforms: { uScale: { value: dpr } },
-      transparent: true, depthTest: false, depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-      blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
-    });
-    const points = new THREE.Points(geo, fieldMat);
-    points.frustumCulled = false;
-    const fieldScene = new THREE.Scene();
-    fieldScene.add(points);
-    const fieldCam = new THREE.OrthographicCamera(0, vw, vh, 0, -1, 1);
-
-    const W = Math.round(vw * dpr), Hh = Math.round(vh * dpr);
-    const target = new THREE.WebGLRenderTarget(W, Hh, { type: THREE.HalfFloatType, depthBuffer: false });
-
-    const surfMat = new THREE.ShaderMaterial({
-      vertexShader: SURFACE_VS, fragmentShader: SURFACE_FS,
-      uniforms: {
-        uField: { value: target.texture },
-        uTexel: { value: new THREE.Vector2(1 / W, 1 / Hh) },
-        uBg: { value: new THREE.Vector3(...bg) },
-      },
-      depthTest: false, depthWrite: false, blending: THREE.NoBlending,
-    });
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), surfMat);
-    quad.frustumCulled = false;
-    const surfScene = new THREE.Scene();
-    surfScene.add(quad);
-    const surfCam = new THREE.Camera();
-
-    let n = P.length;
-    const G = 3200;
-    const t0 = performance.now();
+    const P = beads.map((b) => ({ ...b, g: 0.85 + Math.random() * 0.3, r0: b.rad, col: rgb(b.c) }));
+    const G = 3200, t0 = performance.now();
     let last = t0;
-
-    const step = (now) => {
-      const el = now - t0, dt = Math.min(0.033, (now - last) / 1000);
+    liquid({ vw, vh, bg, cap: CAP, step(now, pos, rad, color) {
+      const el = now - t0, dt = Math.min(0.033, Math.max(0, now - last) / 1000);
       last = now;
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < P.length; i++) {
         const b = P[i];
         if (b.state === 0 && el > b.go) b.state = 1;
         if (b.state === 1) {
@@ -202,13 +220,10 @@ window.adeiaRain3D = (beads, { vw, vh, floor, bg }) => {
           if (b.y + b.rad * 0.5 >= floor) {
             b.state = 2;
             b.y = floor - b.rad * 0.45;
-            if (b.vy > 900 && n < CAP - 3 && Math.random() < 0.35) {
+            if (b.vy > 900 && P.length < CAP - 3 && Math.random() < 0.35) {
               for (let k = 0; k < 2; k++) {
-                const s = { x: b.x, y: floor - b.rad, vx: (Math.random() - 0.5) * 320, vy: -(200 + Math.random() * 320), rad: b.rad * 0.38, r0: b.rad * 0.38, g: 1, state: 3, life: 1 };
-                color.set(color.subarray(i * 3, i * 3 + 3), n * 3);
-                P[n++] = s;
+                P.push({ x: b.x, y: floor - b.rad, vx: (Math.random() - 0.5) * 320, vy: -(200 + Math.random() * 320), rad: b.rad * 0.38, r0: b.rad * 0.38, g: 1, state: 3, life: 1, col: b.col });
               }
-              colAttr.needsUpdate = true;
             }
             b.vx = (Math.random() - 0.5) * 140;
           }
@@ -228,31 +243,72 @@ window.adeiaRain3D = (beads, { vw, vh, floor, bg }) => {
         pos[i * 3] = b.x;
         pos[i * 3 + 1] = vh - b.y;
         rad[i] = b.rad * grow;
+        color.set(b.col, i * 3);
       }
-      geo.setDrawRange(0, n);
-      posAttr.needsUpdate = true;
-      radAttr.needsUpdate = true;
-
-      renderer.setRenderTarget(target);
-      renderer.clear();
-      renderer.render(fieldScene, fieldCam);
-      renderer.setRenderTarget(null);
-      renderer.clear();
-      renderer.render(surfScene, surfCam);
-    };
-
-    step(t0);
-    document.body.append(canvas);
-    const loop = (now) => {
-      if (!canvas.isConnected) { renderer.dispose(); return; }
-      step(now);
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
+      return P.length;
+    } });
     return true;
   } catch (err) {
     console.warn("rain3d: falling back to the flat rain", err);
-    renderer?.dispose();
     return false;
+  }
+};
+
+/* Arriving: the pool the last page left is on the floor of this one. Each
+   bead leaps from it on a thrown arc, timed to land exactly on its place in
+   an object, bottom rows first so the shape fills like a mould. Resolves
+   when the shape is whole; the caller shows the real object and calls
+   the returned fade. */
+window.adeiaPour3D = (beads, { vw, vh, floor, bg }) => {
+  try {
+    const G = 3200, t0 = performance.now();
+    const P = beads.map((b) => {
+      const tf = 0.5 + Math.random() * 0.14;
+      const x0 = b.x + (Math.random() - 0.5) * 90, y0 = floor - b.rad * 0.45;
+      return {
+        col: rgb(b.c), rad: b.rad, x0, y0, tx: b.x, ty: b.y, tf,
+        vx: (b.x - x0) / tf, vy: (b.y - y0) / tf - 0.5 * G * tf,
+        go: b.rise,
+      };
+    });
+    const total = Math.max(...P.map((b) => b.go + b.tf * 1000)) + 90;
+    let canvas;
+    const done = new Promise((resolve) => {
+      canvas = liquid({ vw, vh, bg, cap: P.length, step(now, pos, rad, color) {
+        const el = now - t0;
+        for (let i = 0; i < P.length; i++) {
+          const b = P[i];
+          const t = (el - b.go) / 1000;
+          let x, y, r;
+          if (t <= 0) {
+            // Still in the pool: flat, spread, waiting its turn.
+            x = b.x0; y = b.y0; r = b.rad * 1.3;
+          } else if (t < b.tf) {
+            x = b.x0 + b.vx * t;
+            y = b.y0 + b.vy * t + 0.5 * G * t * t;
+            r = b.rad * (1.3 - 0.45 * Math.min(1, t / 0.12) + 0.15 * (t / b.tf));
+          } else {
+            // Landed in its place; a little wobble as the surface settles.
+            const k = Math.exp(-(t - b.tf) * 9);
+            x = b.tx; y = b.ty + Math.sin((t - b.tf) * 30) * 2.5 * k; r = b.rad;
+          }
+          pos[i * 3] = x;
+          pos[i * 3 + 1] = vh - y;
+          rad[i] = r;
+          color.set(b.col, i * 3);
+        }
+        if (el > total) resolve();
+        return P.length;
+      } });
+    });
+    const fade = () => {
+      canvas.style.transition = "opacity 0.32s ease";
+      canvas.style.opacity = "0";
+      setTimeout(() => canvas.remove(), 400);
+    };
+    return done.then(() => fade);
+  } catch (err) {
+    console.warn("rain3d: no pour", err);
+    return null;
   }
 };

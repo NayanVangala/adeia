@@ -70,13 +70,19 @@ const pages = (await readdir(FRONTEND)).filter((name) => name.endsWith(".html"))
    lets a fresh hero3d.js meet a cached look3d.js missing what it imports.
    Only look3d is stamped — the vendored three.js must keep one URL, or the
    page gets two copies of it. */
-const IMPORTERS = ["hero3d.js", "objects3d.js"];
+const IMPORTERS = ["hero3d.js", "objects3d.js", "transition.js"];
 const IMPORT = /from "(\/look3d\.js)(?:\?v=\d+)?"/g;
+/* transition.js loads the liquid renderer by URL, not by import. */
+const LOADS = /"(\/rain3d\.js)(?:\?v=\d+)?"/g;
 async function stampImports(js) {
   let out = js;
   for (const m of js.matchAll(IMPORT)) {
     const v = await versionOf(m[1]);
     if (v !== null) out = out.replace(m[0], `from "${m[1]}?v=${v}"`);
+  }
+  for (const m of js.matchAll(LOADS)) {
+    const v = await versionOf(m[1]);
+    if (v !== null) out = out.replace(m[0], `"${m[1]}?v=${v}"`);
   }
   return out;
 }

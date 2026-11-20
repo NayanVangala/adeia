@@ -2475,3 +2475,11 @@ canvas.rain {
   opacity: 0;
   transition: opacity 0.25s ease;
 }
+
+/* Arriving with the pour: the objects wait, unseen, for the water. */
+.is-pouring canvas.objects3d,
+.is-pouring .desk__hero,
+.is-pouring .os-page-art,
+.is-pouring img[src*="/3d/icon-"]:not(.os-dock *) {
+  visibility: hidden !important;
+}

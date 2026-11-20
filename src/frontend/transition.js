@@ -32,6 +32,12 @@
     if (ref.origin === location.origin && ref.href !== location.href && nav?.type !== "reload") {
       document.documentElement.classList.add("is-arriving");
       setTimeout(() => document.documentElement.classList.remove("is-arriving"), 4000);
+      /* With WebGL2 the objects are rebuilt from the water instead: they
+         stay hidden (os.css) and hero3d/objects3d skip their own reform. */
+      if (document.createElement("canvas").getContext("webgl2")) {
+        document.documentElement.classList.add("is-pouring");
+        setTimeout(() => document.documentElement.classList.remove("is-pouring"), 5000);
+      }
     }
   } catch {}
 
@@ -112,17 +118,54 @@
     if (document.querySelector("script[data-rain3d]")) return;
     const s = document.createElement("script");
     s.type = "module";
-    s.src = "/rain3d.js";
+    s.src = "/rain3d.js?v=1795152204255";
     s.dataset.rain3d = "";
     document.head.append(s);
   };
-  if ("requestIdleCallback" in window) requestIdleCallback(loadRain3D, { timeout: 2500 });
+  const root = document.documentElement;
+  if (root.classList.contains("is-pouring")) loadRain3D();
+  else if ("requestIdleCallback" in window) requestIdleCallback(loadRain3D, { timeout: 2500 });
   else setTimeout(loadRain3D, 1200);
 
-  function rain() {
+  /* ---------- the pour ----------
+     Arriving: the page swooshes in without its objects, and the pool the
+     last page left at the bottom leaps up and rebuilds them. When the
+     water has the shape, the real object takes its place. */
+  async function pour() {
+    const finish = () => root.classList.remove("is-pouring");
+    try {
+      if (document.prerendering) await new Promise((r) => document.addEventListener("prerenderingchange", r, { once: true }));
+      if (document.readyState === "loading") await new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true }));
+      const t0 = performance.now();
+      while (typeof window.adeiaPour3D !== "function" && performance.now() - t0 < 1500) await new Promise((r) => setTimeout(r, 30));
+      if (typeof window.adeiaPour3D !== "function") return finish();
+      const pics = [...document.querySelectorAll('img[src*="/3d/icon-"], img[data-obj], img.desk__hero'), poster].filter((i) => !i.complete);
+      await Promise.race([Promise.all(pics.map((i) => new Promise((r) => { i.addEventListener("load", r, { once: true }); i.addEventListener("error", r, { once: true }); }))), new Promise((r) => setTimeout(r, 900))]);
+      // The live wordmark, if this page has one, so the water takes its pose.
+      if (document.querySelector(".desk__hero") && !window.adeiaHeroSnap) {
+        await new Promise((r) => { addEventListener("adeia:hero-ready", r, { once: true }); setTimeout(r, 1500); });
+      }
+      const beads = sample(true);
+      if (!beads.length) return finish();
+      const big = [...document.querySelectorAll(".desk__hero, .os-page-art, img[src*='/3d/icon-']")].find((e) => e.getBoundingClientRect().width > 4);
+      const formed = window.adeiaPour3D(beads, { vw: innerWidth, vh: innerHeight, floor: innerHeight - 8, bg: groundOf(big || document.body) });
+      if (!formed) return finish();
+      const fade = await formed;
+      finish();
+      fade();
+    } catch (err) {
+      console.warn("pour:", err);
+      finish();
+    }
+  }
+  if (root.classList.contains("is-pouring")) pour();
+
+  /* Every object on screen as beads: one per sampled opaque pixel of its
+     picture, sized to tile it, coloured from it. `go` is when it moves:
+     bottom rows first, for the drip and for the pour alike. */
+  function sample(live) {
     const vw = innerWidth, vh = innerHeight;
     // The liquid can afford finer beads than the flat version.
-    const live = typeof window.adeiaRain3D === "function";
     const fine = live ? 0.8 : 1;
     const onScreen = (r) => r.width > 4 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
     const sources = [];
@@ -133,15 +176,15 @@
     }
     for (const hero of document.querySelectorAll(".desk__hero")) {
       const r = hero.getBoundingClientRect();
-      const pic = hero.tagName === "IMG" ? hero : poster;
-      if (onScreen(r) && pic.complete && pic.naturalWidth) sources.push({ pic, r, step: 13 * fine, hero });
+      if (!onScreen(r)) continue;
+      // The live wordmark at its pose right now, else its still.
+      let pic = hero.tagName === "IMG" ? hero : poster;
+      if (hero.tagName === "CANVAS" && window.adeiaHeroSnap) { try { pic = window.adeiaHeroSnap(); } catch {} }
+      if (pic.width && (pic.tagName === "CANVAS" || (pic.complete && pic.naturalWidth))) sources.push({ pic, r, step: live ? 7 : 13, hero });
     }
-    if (!sources.length) return false;
-
-    /* Beads: one per sampled opaque pixel, sized to tile the object. */
     const beads = [];
     const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    for (const { pic, r, step } of sources) {
+    for (const { pic, r, step, hero } of sources) {
       const cols = Math.max(1, Math.round(r.width / step)), rows = Math.max(1, Math.round(r.height / step));
       probe.canvas.width = cols; probe.canvas.height = rows;
       probe.clearRect(0, 0, cols, rows);
@@ -153,25 +196,43 @@
         if (px[i + 3] < (live ? 70 : 110)) continue;
         const sx = r.width / cols, sy = r.height / rows;
         const fromBottom = 1 - (y + 0.5) / rows;
+        const go = fromBottom * 380 + Math.random() * 260;
         beads.push({
           // Jittered off the sampling grid, so it reads as liquid, not pixels.
           x: r.left + (x + 0.5 + (Math.random() - 0.5) * (live ? 0.35 : 0.7)) * sx,
           y: r.top + (y + 0.5 + (Math.random() - 0.5) * (live ? 0.35 : 0.7)) * sy,
           vx: (Math.random() - 0.5) * 60, vy: 0,
-          rad: Math.min(sx, sy) * (live ? 0.72 + Math.random() * 0.12 : 0.5 + Math.random() * 0.22),
+          rad: Math.min(sx, sy) * (live ? (hero ? 0.66 : 0.72) + Math.random() * 0.1 : 0.5 + Math.random() * 0.22),
           c: `${px[i]},${px[i + 1]},${px[i + 2]}`,
-          // Bottom rows let go first; a little scatter so it drips, not slides.
-          go: fromBottom * 380 + Math.random() * 260,
+          go, rise: go,
           state: 0, flat: 0,
         });
       }
     }
-    if (!beads.length) return false;
-    const MAX = live ? 6000 : 2600;
+    const MAX = live ? 8000 : 2600;
     if (beads.length > MAX) {
       for (let i = beads.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [beads[i], beads[j]] = [beads[j], beads[i]]; }
       beads.length = MAX;
     }
+    return beads;
+  }
+
+  /* The colour the water sits on: the first painted background behind the
+     biggest object, so a page's art in a white window refracts white. */
+  function groundOf(el) {
+    let bg = "";
+    while (el && (!bg || /rgba\(0, 0, 0, 0\)|transparent/.test(bg))) {
+      bg = getComputedStyle(el).backgroundColor;
+      el = el.parentElement;
+    }
+    return (bg.match(/[\d.]+/g) || [237, 234, 235]).slice(0, 3).map((v) => v / 255);
+  }
+
+  function rain() {
+    const vw = innerWidth, vh = innerHeight;
+    const live = typeof window.adeiaRain3D === "function";
+    const beads = sample(live);
+    if (!beads.length) return false;
 
     /* The objects themselves go the instant their beads appear. */
     const vanish = () => {
@@ -184,8 +245,7 @@
     };
 
     if (live) {
-      const bg = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || [237, 234, 235]).slice(0, 3).map((v) => v / 255);
-      if (window.adeiaRain3D(beads, { vw, vh, floor: vh - 8, bg })) { vanish(); return true; }
+      if (window.adeiaRain3D(beads, { vw, vh, floor: vh - 8, bg: groundOf(document.body) })) { vanish(); return true; }
     }
     vanish();
 
