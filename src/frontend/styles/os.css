@@ -2103,9 +2103,9 @@ html.is-arriving img.dash-3d {
 
 /* Opens like the macOS notch: one shape grows wider and taller. */
 .os-island.is-open .os-island__neck {
-  width: min(380px, calc(100vw - 32px));
-  height: 112px;
-  border-radius: 0 0 34px 34px;
+  width: min(300px, calc(100vw - 32px));
+  height: 80px;
+  border-radius: 0 0 26px 26px;
 }
 
 /* The interactive layer: transparent, sized to whatever is showing. */
@@ -2124,8 +2124,8 @@ html.is-arriving img.dash-3d {
 }
 
 .os-notch.is-open {
-  width: min(380px, calc(100vw - 32px));
-  height: 112px;
+  width: min(300px, calc(100vw - 32px));
+  height: 80px;
   background: none;
   box-shadow: none;
   border-radius: 0;
@@ -2143,7 +2143,7 @@ html.is-arriving img.dash-3d {
 
 .os-notch.is-open::before {
   opacity: 1;
-  left: calc(50% - min(190px, 50vw - 16px) + 24px);
+  left: calc(50% - min(150px, 50vw - 16px) + 20px);
 }
 
 .os-notch__cam {
@@ -2155,19 +2155,19 @@ html.is-arriving img.dash-3d {
 }
 
 .os-notch.is-open .os-notch__cam {
-  right: calc(50% - min(190px, 50vw - 16px) + 24px);
+  right: calc(50% - min(150px, 50vw - 16px) + 20px);
 }
 
 .os-notch__body {
   position: absolute;
   left: 50%;
-  top: 36px;
+  top: 32px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: min(380px, calc(100vw - 32px));
-  height: 70px;
-  padding: 0 22px;
+  gap: 10px;
+  width: min(300px, calc(100vw - 32px));
+  height: 44px;
+  padding: 0 18px;
   translate: -50% 0;
   opacity: 0;
   pointer-events: none;
@@ -2189,9 +2189,9 @@ html.is-arriving img.dash-3d {
 }
 
 .os-notch__glyph {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
 }
 
 .os-notch__text {
@@ -2199,7 +2199,11 @@ html.is-arriving img.dash-3d {
 }
 
 .os-notch__text b {
-  font-size: 15px;
+  font-size: 13px;
+}
+
+.os-notch__text span {
+  font-size: 11px;
 }
 
 /* A small live meter at the right of the open notch. */
@@ -2207,7 +2211,7 @@ html.is-arriving img.dash-3d {
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 22px;
+  height: 16px;
 }
 
 .os-notch__wave i {
