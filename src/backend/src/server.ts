@@ -48,7 +48,8 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
      correct for an API root and useless for the human in front of it — and
      both routes are ones this deployment actually sends people down. Every
      other unmatched path still 404s as JSON. */
-  app.get("/", (c) => c.redirect("/dashboard", 302));
+  // Where this process also serves the site, `/` is the landing desk instead.
+  if (!deps.staticMiddleware) app.get("/", (c) => c.redirect("/dashboard", 302));
 
   app.route("/v1/site", createSiteRoutes());
   app.route("/v1/actions", createActionRoutes());

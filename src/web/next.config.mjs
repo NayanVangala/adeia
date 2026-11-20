@@ -43,4 +43,19 @@ const nextConfig = {
   },
 };
 
+/**
+ * The landing desk and the doc pages are static files in public/ (see
+ * scripts/sync-web-assets.mjs). Clean URLs map onto them before the catch-all
+ * route sees the request, so only /dashboard and friends reach the function.
+ */
+nextConfig.rewrites = async () => ({
+  beforeFiles: [
+    { source: "/", destination: "/index.html" },
+    {
+      source: "/:page(how|capability|approach|policy|quickstart|sdk|audit|proof|contact)",
+      destination: "/:page.html",
+    },
+  ],
+});
+
 export default nextConfig;
