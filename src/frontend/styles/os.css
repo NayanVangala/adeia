@@ -2236,3 +2236,220 @@ html.is-arriving img.dash-3d {
   .os-island__neck { transition: none; }
   .os-notch__wave i { animation: none; }
 }
+
+
+/* ---------- the doc pages, dressed like the desk ----------
+   Every page is a file opened from the desktop, so it should look like
+   one: the window names the file and shows its object, the hero sets
+   the headline left with the object beside it, buttons are the same
+   black hardware chips as the menubar, and the glows the old pages
+   used for atmosphere are gone. Labels read as comments in the file. */
+
+/* The title bar: the file's own icon and name, not a page title. */
+.win__title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 500 13px/1 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.win__title img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.win__title b {
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.win__title i {
+  font-style: normal;
+  color: var(--faint);
+}
+
+/* Headlines: Bricolage at a weight that holds up next to glossy 3D. */
+[data-os] .display,
+[data-os] .phero h1,
+[data-os] .hero__title {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+/* Buttons: the menubar's black "Dashboard" chip, and a white chip. */
+[data-os] .btn {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font: 600 15px/1 var(--sans);
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px rgb(0 0 0 / 0.6);
+  transition: transform var(--quick) var(--ease), background var(--quick) var(--ease);
+}
+
+[data-os] .btn:hover {
+  background: var(--person);
+  color: var(--on-mark);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 20px -10px var(--person);
+}
+
+[data-os] .btn:active {
+  transform: translateY(1px);
+}
+
+[data-os] .btn--ghost {
+  background: var(--raised);
+  color: var(--paper);
+  border: 1px solid var(--hair-lit);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.04);
+}
+
+[data-os] .btn--ghost:hover {
+  background: var(--raised);
+  color: var(--person);
+  border-color: var(--person);
+  box-shadow: none;
+}
+
+/* The how page's hero: left-set, the object on the right, no stage. */
+[data-os] .hero {
+  min-height: 0;
+  align-items: stretch;
+  text-align: left;
+  padding: clamp(4rem, 10vh, 7rem) var(--gutter) clamp(3rem, 6vh, 4rem);
+  overflow: visible;
+}
+
+[data-os] .hero__inner {
+  align-items: flex-start;
+  max-width: min(42rem, 58%);
+  margin-inline: clamp(0rem, 4vw, 3rem) 0;
+}
+
+[data-os] .hero__cta {
+  justify-content: flex-start;
+}
+
+[data-os] .hero .shot {
+  align-self: center;
+}
+
+/* A product shot sits on the desk like a window: a frame, no blue glow. */
+[data-os] .shot {
+  box-shadow: 0 30px 60px -40px rgb(27 24 24 / 0.45);
+}
+
+/* The atmospheric glows of the old pages. */
+[data-os] .closing::before,
+[data-os] .statement::before,
+[data-os] .card::before {
+  display: none;
+}
+
+/* Labels as comments in the file: lowercase mono, a slash, no shouting. */
+[data-os] .split__label,
+[data-os] .flow__label,
+[data-os] .band__label,
+[data-os] .burn__label,
+[data-os] .next__label,
+[data-os] .verdict__label,
+[data-os] .card__label,
+[data-os] .entry__num {
+  text-transform: lowercase;
+  letter-spacing: 0;
+}
+
+[data-os] .split__label::before,
+[data-os] .flow__label::before,
+[data-os] .band__label::before,
+[data-os] .burn__label::before,
+[data-os] .card__label::before,
+[data-os] .verdict__label::before {
+  content: "// ";
+  color: var(--faint);
+}
+
+/* The hero's object is the page's hero, not a sticker: bigger, and it
+   rests on a soft contact shadow the way the desk icons do. */
+.os-page-art {
+  width: clamp(240px, 32vw, 460px);
+  filter: drop-shadow(0 30px 30px rgb(27 24 24 / 0.18));
+}
+
+@media (max-width: 860px) {
+  [data-os] .hero__inner {
+    max-width: none;
+    margin: 0;
+  }
+
+  .os-page-art {
+    position: relative;
+    right: auto;
+    top: auto;
+    display: block;
+    width: 180px;
+    margin: 0 auto 1rem;
+    transform: none;
+  }
+}
+
+/* On the how page the hero also holds the product shot, so the object
+   pins to the headline, not to the middle of everything. */
+@media (min-width: 861px) {
+  [data-os] .hero > .os-page-art {
+    top: clamp(3rem, 8vh, 6rem);
+    transform: none;
+  }
+}
+
+
+/* Tracked-out uppercase mono labels shout; on the desk they talk. */
+[data-os] .api__kind,
+[data-os] .band__reach,
+[data-os] .band__who,
+[data-os] .burn__label,
+[data-os] .card__label,
+[data-os] .decide__again,
+[data-os] .fence__note,
+[data-os] .mail__from,
+[data-os] .mock__stats span,
+[data-os] .mock__table th,
+[data-os] .next__label,
+[data-os] .outcome__do b,
+[data-os] .phero__fact span,
+[data-os] .phone__cap,
+[data-os] .spec caption,
+[data-os] .spec th,
+[data-os] .split__label,
+[data-os] .statement__by,
+[data-os] .tag,
+[data-os] .verdict__label {
+  letter-spacing: 0.03em;
+}
+
+/* Section headlines carry the same weight as the hero's. */
+[data-os] h2,
+[data-os] .h2 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+[data-os] .display,
+[data-os] .phero h1,
+[data-os] .hero__title {
+  letter-spacing: -0.028em;
+}
+
+/* Doc windows name their file beside the lights, as Finder does, so the
+   open notch never sits on top of it. */
+.win--page .win__title {
+  justify-content: flex-start;
+}

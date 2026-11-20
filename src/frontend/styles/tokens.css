@@ -3,8 +3,8 @@
 
    A desktop: a soft grey desk, white windows, black hardware, one
    blue for the thing you click and a blue-to-violet sweep for the
-   3D object in the middle. Inter for everything a person reads,
-   IBM Plex Mono for values the machine used.
+   3D object in the middle. Bricolage Grotesque for headlines, Instrument Sans for
+   everything else a person reads, IBM Plex Mono for values the machine used.
 
    Names describe roles, not colours: --black is the ground and
    --paper is the ink in both themes, so every rule written against
@@ -16,34 +16,29 @@
    --------------------------------------------------------------- */
 
 @font-face {
-  font-family: "Inter";
-  src: url("../fonts/inter-400.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage-var.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Inter";
-  src: url("../fonts/inter-500.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-var.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Inter";
-  src: url("../fonts/inter-600.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Inter";
-  src: url("../fonts/inter-700.woff2") format("woff2");
-  font-weight: 700 900;
-  font-style: normal;
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-var-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-style: italic;
   font-display: swap;
 }
 
@@ -114,7 +109,8 @@
   --shadow: 0 24px 60px -32px rgb(27 24 24 / 0.35);
 
   /* ---- type ---- */
-  --sans: "Inter", Arial, sans-serif;
+  --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --display: "Bricolage Grotesque", "Instrument Sans", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --t-display: clamp(2.5rem, 1.2rem + 5vw, 5rem);

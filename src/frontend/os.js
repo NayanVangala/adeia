@@ -351,13 +351,18 @@
       const foot = document.querySelector("body > footer");
       if (foot) win.append(foot);
       const title = root.dataset.title || document.title.split(" — ")[0];
+      const page = PAGES.find(([href]) => href === here);
       chrome(win, title, {
         onClose: mode === "app" ? () => minimise(win, title) : () => { location.href = "/"; },
       });
+      // Doc pages are files opened from the desk: the bar names the file.
+      if (mode === "page" && page) {
+        win.querySelector(".win__title").innerHTML =
+          `<img src="/3d/icon-${page[2]}.webp" alt="" aria-hidden="true" width="22" height="22"><i>~/adeia/</i><b>${page[3]}</b>`;
+      }
 
       // Each doc page shows its own 3D object where the old hero field was.
-      const page = PAGES.find(([href]) => href === here);
-      const hero = document.querySelector(".phero");
+      const hero = document.querySelector(".phero, .hero");
       if (page && hero) {
         hero.append(h("img", { class: "os-page-art", src: `/3d/icon-${page[2]}.webp`, alt: "", "aria-hidden": "true", width: "256", height: "256" }));
       }
