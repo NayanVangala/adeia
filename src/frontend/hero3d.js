@@ -30,7 +30,7 @@
 import * as THREE from "/vendor/three.module.min.js";
 import { RoomEnvironment } from "/vendor/RoomEnvironment.js";
 import { RGBELoader } from "/vendor/RGBELoader.js";
-import { meltable, droplets, tween, arrival, shown } from "/look3d.js?v=1794869433658";
+import { meltable, droplets, tween, arrival, shown } from "/look3d.js?v=1794937238476";
 
 const poster = document.querySelector("img.desk__hero, img.dash-3d");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

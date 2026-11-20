@@ -15,7 +15,7 @@
  * arrival from another page, plays the matching reform.
  */
 
-import { THREE, studio, material, meltable, droplets, tween, arrival, shown } from "/look3d.js?v=1794869433658";
+import { THREE, studio, material, meltable, droplets, tween, arrival, shown } from "/look3d.js?v=1794937238476";
 import { GLTFLoader } from "/vendor/GLTFLoader.js";
 import { DRACOLoader } from "/vendor/DRACOLoader.js";
 
