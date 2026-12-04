@@ -79,7 +79,7 @@
     setInterval(tick, 20_000);
 
     const cta =
-      mode === "app"
+      mode === "app" || mode === "lock"
         ? h("a", { class: "os-chip os-chip--ink", href: "https://adeia.xyz" }, `adeia.xyz ${OUT}`)
         : h("a", { class: "os-chip os-chip--ink", href: "/dashboard" }, `Dashboard ${OUT}`);
 
@@ -362,9 +362,36 @@
       }
 
       // Each doc page shows its own 3D object where the old hero field was.
+      // Dashboard tabs (`mode === "app"`) already render their own hero/tab art.
       const hero = document.querySelector(".phero, .hero");
-      if (page && hero) {
+      if (mode === "page" && page && hero) {
         hero.append(h("img", { class: "os-page-art", src: `/3d/icon-${page[2]}.webp`, alt: "", "aria-hidden": "true", width: "256", height: "256" }));
+      }
+
+      // Add one-click copy buttons to code panes on doc pages.
+      if (mode === "page") {
+        for (const pane of document.querySelectorAll(".pane")) {
+          const barEl = pane.querySelector(".pane__bar");
+          const codeEl = pane.querySelector("pre.pane__body code, pre.pane__body");
+          if (!barEl || !codeEl || barEl.querySelector(".pane__copy")) continue;
+          const btn = h("button", { class: "pane__copy", type: "button", "aria-label": "Copy code" }, "Copy");
+          btn.addEventListener("click", () => {
+            if (!navigator.clipboard) return;
+            const text = (codeEl.textContent || "").replace(/^\$ /gm, "").trimEnd();
+            navigator.clipboard.writeText(text).then(
+              () => {
+                btn.textContent = "Copied";
+                btn.setAttribute("data-copied", "");
+                setTimeout(() => {
+                  btn.textContent = "Copy";
+                  btn.removeAttribute("data-copied");
+                }, 1600);
+              },
+              () => { btn.textContent = "Cmd-C"; },
+            );
+          });
+          barEl.append(btn);
+        }
       }
 
       const art = h("img", { class: "os-desk-art", src: "/3d/hero.webp", alt: "", "aria-hidden": "true" });

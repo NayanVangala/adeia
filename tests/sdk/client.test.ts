@@ -130,6 +130,50 @@ describe("AdeiaError", () => {
     (await expect(c.requestAction(paymentRequest(2_500)))).rejects.toBeInstanceOf(AdeiaError);
     expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  it("surfaces server message and retryAfterSeconds on a 429", async () => {
+    const spy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ error: "rate_limited", message: "Slow down: 120 actions per minute." }),
+          { status: 429, headers: { "content-type": "application/json", "retry-after": "60" } },
+        ),
+    );
+    const c = new AdeiaClient({ apiKey: h.apiKey, baseUrl: "http://adeia.test", fetch: spy });
+
+    const promise = c.requestAction(paymentRequest(2_500));
+    await expect(promise).rejects.toMatchObject({
+      status: 429,
+      code: "rate_limited",
+      retryAfterSeconds: 60,
+    });
+    await promise.catch((err: AdeiaError) => {
+      expect(err.message).toContain("Slow down: 120 actions per minute.");
+    });
+  });
+});
+
+describe("audit helpers", () => {
+  it("fetches an action's ordered audit trail via getAudit", async () => {
+    const action = await client.requestAction(paymentRequest(2_500));
+    const events = await client.getAudit(action.id);
+
+    expect(events.length).toBeGreaterThanOrEqual(4);
+    expect(events[0]!.event).toBe("action.requested");
+    expect(events.at(-1)!.event).toBe("action.executed");
+  });
+
+  it("lists project audit events with pagination via listAudit", async () => {
+    await client.requestAction(paymentRequest(2_500));
+    const page = await client.listAudit({ limit: 2 });
+
+    expect(page.events).toHaveLength(2);
+    expect(page.nextCursor).toBeTruthy();
+
+    const next = await client.listAudit({ limit: 2, cursor: page.nextCursor! });
+    expect(next.events.length).toBeGreaterThan(0);
+    expect(next.events[0]!.id).not.toBe(page.events[0]!.id);
+  });
 });
 
 describe("waitForAction", () => {

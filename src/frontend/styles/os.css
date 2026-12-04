@@ -1047,15 +1047,15 @@ canvas.desk__hero {
 }
 
 [data-os="app"] .dash-top {
-  padding-top: clamp(1rem, 3vh, 2rem);
-  padding-bottom: clamp(2.5rem, 6vh, 4rem);
+  padding-top: 0.75rem;
+  padding-bottom: 1.5rem;
 }
 
 .dash-3d {
   display: block;
-  width: min(640px, 88%);
+  width: min(280px, 60%);
   height: auto;
-  margin: 0 auto -1rem;
+  margin: -0.25rem auto -0.5rem;
   pointer-events: none;
   animation: desk-float 10s ease-in-out infinite;
 }
@@ -1098,6 +1098,11 @@ canvas.desk__hero {
 [data-os="app"] .section:not(.dash-top) {
   padding-block: 0 16px;
   border-top: 0;
+  background: transparent;
+}
+
+[data-os="app"] .win--page .section--raised {
+  background: transparent;
 }
 
 [data-os="app"] .section:not(.dash-top) > .wrap {
@@ -1109,21 +1114,17 @@ canvas.desk__hero {
 }
 
 [data-os="app"] .section-eyebrow {
-  display: grid;
-  grid-template-columns: 64px 1fr 64px;
+  display: flex;
   align-items: center;
-  height: 50px;
-  margin: 0 -24px 8px;
-  padding: 0 16px;
+  justify-content: space-between;
+  height: 46px;
+  margin: 0 -24px 14px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--hair);
 }
 
 [data-os="app"] .section-eyebrow::before {
-  content: "";
-  width: 36px;
-  height: 16px;
-  background:
-    radial-gradient(circle at 8px 8px, var(--os-red) 7.5px, transparent 8px),
-    radial-gradient(circle at 28px 8px, var(--os-yellow) 7.5px, transparent 8px);
+  content: none;
 }
 
 [data-os="app"] .section-eyebrow b,
@@ -1132,11 +1133,11 @@ canvas.desk__hero {
 }
 
 [data-os="app"] .section-eyebrow span {
-  font: 400 14px/1.2 var(--sans);
-  letter-spacing: -0.14px;
-  text-align: center;
+  font: 600 12px/1.2 var(--sans);
+  letter-spacing: 0.06em;
+  text-align: left;
   text-transform: uppercase;
-  color: var(--paper);
+  color: var(--faint);
 }
 
 [data-os="app"] footer.dash-foot {
@@ -1274,8 +1275,10 @@ canvas.desk__hero {
     padding: 4px 10px;
   }
 
-  /* A phone already has its own notch. */
-  .os-notch {
+  /* A phone already has its own notch. Hide the liquid island too so it
+     never drops a black slab across the mobile menubar. */
+  .os-notch,
+  .os-island {
     display: none;
   }
 
@@ -1859,8 +1862,8 @@ html.is-booting {
 /* A dashboard page's own object, above its title. */
 .tab-art {
   display: block;
-  width: 200px;
-  height: 200px;
+  width: 88px;
+  height: 88px;
   margin: 0 auto 4px;
 }
 
@@ -2323,8 +2326,9 @@ html.is-arriving img.dash-3d {
   box-shadow: none;
 }
 
-/* The how page's hero: left-set, the object on the right, no stage. */
-[data-os] .hero {
+/* The how page's hero: left-set, the object on the right, no stage.
+   Scoped to doc pages so dashboard `<main class="hero">` never gets 7rem dead top padding. */
+[data-os="page"] .hero {
   min-height: 0;
   align-items: stretch;
   text-align: left;
@@ -2332,17 +2336,17 @@ html.is-arriving img.dash-3d {
   overflow: visible;
 }
 
-[data-os] .hero__inner {
+[data-os="page"] .hero__inner {
   align-items: flex-start;
   max-width: min(42rem, 58%);
   margin-inline: clamp(0rem, 4vw, 3rem) 0;
 }
 
-[data-os] .hero__cta {
+[data-os="page"] .hero__cta {
   justify-content: flex-start;
 }
 
-[data-os] .hero .shot {
+[data-os="page"] .hero .shot {
   align-self: center;
 }
 
@@ -2389,7 +2393,7 @@ html.is-arriving img.dash-3d {
 }
 
 @media (max-width: 860px) {
-  [data-os] .hero__inner {
+  [data-os="page"] .hero__inner {
     max-width: none;
     margin: 0;
   }
@@ -2408,7 +2412,7 @@ html.is-arriving img.dash-3d {
 /* On the how page the hero also holds the product shot, so the object
    pins to the headline, not to the middle of everything. */
 @media (min-width: 861px) {
-  [data-os] .hero > .os-page-art {
+  [data-os="page"] .hero > .os-page-art {
     top: clamp(3rem, 8vh, 6rem);
     transform: none;
   }
@@ -2482,4 +2486,177 @@ canvas.rain {
 .is-pouring .os-page-art,
 .is-pouring img[src*="/3d/icon-"]:not(.os-dock *) {
   visibility: hidden !important;
+}
+
+/* ---------- dashboard polish & button hierarchy ---------- */
+[data-os="app"] .dash-top--compact {
+  padding-top: 0.75rem;
+  padding-bottom: 1rem;
+}
+
+[data-os="app"] .announce {
+  margin: 0 auto 0.75rem;
+}
+
+[data-os="app"] .pillnav {
+  margin: 0 auto 0.75rem;
+}
+
+[data-os="app"] .archived-list {
+  margin: 0.25rem 0 0.75rem;
+}
+
+[data-os="app"] .display {
+  font-size: clamp(1.75rem, 1rem + 2.2vw, 2.75rem);
+}
+
+[data-os="app"] .dash-tabs {
+  margin: 14px auto 4px;
+}
+
+[data-os="app"] .stats {
+  margin-top: 1.25rem;
+}
+
+[data-os="app"] .key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 1rem 0;
+}
+
+[data-os="app"] .key-row .key {
+  flex: 1 1 20rem;
+  margin: 0;
+  border-radius: 10px;
+}
+
+[data-os="app"] .snippet {
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--black);
+}
+
+/* Keep quiet and danger buttons distinct after the global [data-os] .btn rule. */
+[data-os="app"] .btn.btn--sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+[data-os="app"] .btn.btn--quiet {
+  background: var(--raised);
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--hair-lit);
+}
+
+[data-os="app"] .btn.btn--quiet:hover {
+  background: var(--black);
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--paper);
+  opacity: 1;
+}
+
+[data-os="app"] .btn.btn--danger {
+  background: #b42318;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+[data-os="app"] .btn.btn--danger:hover {
+  background: #912018;
+  color: #ffffff;
+  box-shadow: none;
+  opacity: 1;
+}
+
+[data-os="app"] .decide .no:hover {
+  background: var(--black);
+  color: var(--paper);
+  opacity: 1;
+}
+
+/* Responsive action rows so Approve / Deny never clip off narrow mobile screens. */
+@media (max-width: 680px) {
+  [data-os="app"] table.feed thead {
+    display: none;
+  }
+
+  [data-os="app"] table.feed,
+  [data-os="app"] table.feed tbody {
+    display: block;
+    width: 100%;
+  }
+
+  [data-os="app"] table.feed tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  [data-os="app"] table.feed tr:last-child {
+    border-bottom: 0;
+  }
+
+  [data-os="app"] table.feed td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  [data-os="app"] table.feed td.what-cell {
+    grid-column: 1 / -1;
+    padding-left: 1.15rem;
+  }
+
+  [data-os="app"] td.what-cell::before {
+    top: 0.4rem;
+  }
+
+  [data-os="app"] table.feed td.when {
+    align-self: center;
+    justify-self: end;
+  }
+
+  [data-os="app"] .decide {
+    flex-wrap: wrap;
+  }
+
+  [data-os="app"] .decide button {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}
+
+/* ---------- docs code copy button & anchor clearance ---------- */
+[data-os="page"] section[id],
+[data-os="page"] [id] {
+  scroll-margin-top: 128px;
+}
+
+.pane__copy {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--hair-lit);
+  border-radius: 6px;
+  background: var(--black);
+  color: var(--muted);
+  font: 500 12px/1.2 var(--mono);
+  cursor: pointer;
+  transition: color var(--quick) var(--ease), border-color var(--quick) var(--ease), background var(--quick) var(--ease);
+}
+
+.pane__copy:hover {
+  color: var(--paper);
+  border-color: var(--paper);
+}
+
+.pane__copy[data-copied] {
+  color: var(--ran-ink, #1f3325);
+  background: var(--ran, #d7e5d9);
+  border-color: transparent;
 }

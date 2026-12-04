@@ -27,8 +27,8 @@ project it resolves to, never by anything in the request body or path.
 | `POST` | [`/v1/actions`](#post-v1actions) | yes | **shipped** |
 | `GET` | [`/approvals/:token`](#get-approvalstoken) | token | **shipped** |
 | `POST` | [`/approvals/:token`](#post-approvalstoken) | token | **shipped** |
-| `GET` | [`/v1/actions/:id/audit`](#get-v1actionsidaudit) | yes | planned (P6) |
-| `GET` | [`/v1/audit`](#get-v1audit) | yes | planned (P6) |
+| `GET` | [`/v1/actions/:id/audit`](#get-v1actionsidaudit) | yes | **shipped** |
+| `GET` | [`/v1/audit`](#get-v1audit) | yes | **shipped** |
 
 ---
 
@@ -69,7 +69,7 @@ returns the one that leaks nothing.
 |---|---|---|
 | `id` | string | `act_` prefixed |
 | `projectId` | string | `proj_` prefixed |
-| `type` | string | `payment` |
+| `type` | string | `payment` \| `http` |
 | `params` | object | As submitted, validated — see [payment-params.schema.json](json/payment-params.schema.json) |
 | `status` | string | See [status-machine.md](status-machine.md) |
 | `decision` | string \| null | `allow` · `require_approval` · `deny` |
@@ -166,12 +166,14 @@ service refuses to execute anything whose status is not exactly `approved`.
 
 ### `GET /v1/actions/:id/audit`
 
-**planned (P6).** The ordered event list for one action, project-scoped exactly
-like `GET /v1/actions/:id` — another project's action is a `404`.
+**shipped.** The ordered event list for one action, project-scoped exactly
+like `GET /v1/actions/:id` — another project's action is a `404`. Returns
+`200 {"events":[…]}`.
 
 ### `GET /v1/audit`
 
-**planned (P6).** Project-wide feed, newest first. Takes `limit` and `cursor`.
+**shipped.** Project-wide feed, newest first. Takes `limit` (default `50`,
+max `200`) and `cursor`. Returns `200 {"events":[…],"nextCursor":string|null}`.
 
 ---
 
@@ -182,6 +184,8 @@ like `GET /v1/actions/:id` — another project's action is a `404`.
 | `{"error":"unauthorized"}` | 401 |
 | `{"error":"not_found"}` | 404 |
 | `{"error":"invalid_request","issues":[…]}` | 400 — `issues` is the zod issue list |
+| `{"error":"params_key_required","message":"…"}` | 400 — secret-looking params sent without `ADEIA_PARAMS_KEY` configured |
+| `{"error":"rate_limited","message":"…"}` | 429 — includes `retry-after: 60` header |
 | `{"error":"internal_error"}` | 500 |
 
 Error responses never carry a secret, a key, or a key hash.

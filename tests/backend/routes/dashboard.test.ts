@@ -823,4 +823,20 @@ describe("deleting a project", () => {
     expect(page).toContain("1 archived");
     expect(page).not.toMatch(/<nav class="pillnav"[\s\S]*?throwaway[\s\S]*?<\/nav>/);
   });
+
+  it("renders a copy button for a freshly minted key", async () => {
+    const { cookie } = await signIn("someone", "1");
+    const first = await (await get("/dashboard", cookie)).text();
+    expect(first).toContain('id="fresh-api-key"');
+    expect(first).toContain('data-copy="fresh-api-key"');
+  });
+
+  it("carries the live waiting count in notch data attributes on non-overview tabs", async () => {
+    const me = await established("me", "1");
+    await requestAction(h.deps, me.projectId, paymentRequest(50_000));
+
+    const policyPage = await (await get(`/dashboard?p=${me.projectId}&tab=policy`, me.cookie)).text();
+    expect(policyPage).toContain('data-notch-title="1 waiting"');
+    expect(policyPage).toContain('data-notch-sub="an action needs your decision"');
+  });
 });

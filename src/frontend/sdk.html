@@ -20,10 +20,10 @@
     <link rel="stylesheet" href="/styles/hero-v2.css?v=1787437695724" />
     <link rel="stylesheet" href="/styles/page-v2.css?v=1794937238478" />
     <link rel="stylesheet" href="/styles/sub-v2.css?v=1787162467851" />
-    <link rel="stylesheet" href="/styles/os.css?v=1795152131909" />
-    <script src="/os.js?v=1795148848054"></script>
+    <link rel="stylesheet" href="/styles/os.css?v=1796355249486" />
+    <script src="/os.js?v=1796355200665"></script>
     <script src="/transition.js?v=1795152356836"></script>
-    <script type="module" src="/objects3d.js?v=1795152131716"></script>
+    <script type="module" src="/objects3d.js?v=1796355199112"></script>
   </head>
 
   <body class="doc">
@@ -76,7 +76,7 @@
 
             <div class="phero__facts" data-reveal data-reveal-delay="190">
               <div class="phero__fact">
-                <b>3</b>
+                <b>5</b>
                 <span>methods</span>
               </div>
               <div class="phero__fact">
@@ -169,9 +169,11 @@
               <span class="step__marker">03</span>
               <h3 class="h3 step__title">Add the client</h3>
               <p class="step__body">
-                Not on the public registry yet. Inside this repository it
-                resolves through npm workspaces, so the root
-                <span class="lit">npm install</span> is already enough.
+                Not on the public registry yet. Inside this repository
+                <span class="lit">@adeia/sdk</span> resolves through npm
+                workspaces, so copy the demo agent under
+                <span class="lit">examples/</span> after running
+                <span class="lit">npm install</span> at the root.
               </p>
               <div class="pane">
                 <div class="pane__bar">
@@ -180,7 +182,7 @@
                   <span class="pane__dot"></span>
                   <span class="pane__name">shell</span>
                 </div>
-                <pre class="pane__body"><code><span class="out-dim">$</span> npm install @adeia/sdk</code></pre>
+                <pre class="pane__body"><code><span class="out-dim">$</span> cp -r examples/demo-agent examples/my-agent</code></pre>
               </div>
             </div>
 
@@ -830,9 +832,9 @@ ADEIA_URL=<span class="tok-str">http://localhost:3000</span></code></pre>
 
     <script src="/vendor/motion.js?v=1787185621655"></script>
     <script src="/typing.js?v=1794937238479" type="module"></script>
-    <script src="/reveal.js?v=1787185655333" type="module"></script>
+    <script src="/reveal.js?v=1796355197581" type="module"></script>
     <script src="/field.js?v=1787185293200" type="module"></script>
     <script src="/motion.js?v=1787119962681" type="module"></script>
-    <script src="/visits.js?v=1786649098421" type="module"></script>
+    <script src="/visits.js?v=1796355202842" type="module"></script>
   </body>
 </html>

@@ -31,6 +31,24 @@ export interface WaitOptions {
   pollMs?: number;
 }
 
+export interface AuditEvent {
+  id: string;
+  actionId: string | null;
+  event: string;
+  data: unknown;
+  createdAt: string;
+}
+
+export interface ListAuditOptions {
+  limit?: number;
+  cursor?: string;
+}
+
+export interface AuditPage {
+  events: AuditEvent[];
+  nextCursor: string | null;
+}
+
 const DEFAULT_BASE_URL = "http://localhost:3000";
 const DEFAULT_TIMEOUT_MS = 300_000;
 const DEFAULT_POLL_MS = 2_000;
@@ -71,7 +89,25 @@ export class AdeiaClient {
   }
 
   async getAction(id: string): Promise<ActionRecord> {
-    return this.#request("GET", `/v1/actions/${encodeURIComponent(id)}`);
+    return this.#request<ActionRecord>("GET", `/v1/actions/${encodeURIComponent(id)}`);
+  }
+
+  /** Fetches the ordered, secret-free audit trail for one action. */
+  async getAudit(id: string): Promise<AuditEvent[]> {
+    const body = await this.#request<{ events: AuditEvent[] }>(
+      "GET",
+      `/v1/actions/${encodeURIComponent(id)}/audit`,
+    );
+    return body.events;
+  }
+
+  /** Fetches the project-wide audit feed, newest first. */
+  async listAudit(opts: ListAuditOptions = {}): Promise<AuditPage> {
+    const qs = new URLSearchParams();
+    if (opts.limit !== undefined) qs.set("limit", String(opts.limit));
+    if (opts.cursor !== undefined) qs.set("cursor", opts.cursor);
+    const suffix = qs.size > 0 ? `?${qs.toString()}` : "";
+    return this.#request<AuditPage>("GET", `/v1/audit${suffix}`);
   }
 
   /**
@@ -98,7 +134,7 @@ export class AdeiaClient {
     return action;
   }
 
-  async #request(method: "GET" | "POST", path: string, body?: unknown): Promise<ActionRecord> {
+  async #request<T = ActionRecord>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
     const res = await this.#fetch(`${this.#baseUrl}${path}`, {
       method,
       headers: {
@@ -111,14 +147,21 @@ export class AdeiaClient {
     const payload: unknown = await res.json().catch(() => null);
 
     if (!res.ok) {
-      const detail = (payload ?? {}) as { error?: string; issues?: unknown[] };
-      throw new AdeiaError(`${method} ${path} failed with ${res.status}`, {
+      const detail = (payload ?? {}) as { error?: string; message?: string; issues?: unknown[] };
+      const retryHeader = res.headers.get("retry-after");
+      const parsedRetry = retryHeader !== null ? Number.parseInt(retryHeader, 10) : Number.NaN;
+      const retryAfterSeconds =
+        Number.isFinite(parsedRetry) && parsedRetry >= 0 ? parsedRetry : undefined;
+      const baseMsg = `${method} ${path} failed with ${res.status}`;
+      const message = detail.message ? `${baseMsg}: ${detail.message}` : baseMsg;
+      throw new AdeiaError(message, {
         status: res.status,
         code: detail.error ?? "unknown_error",
         ...(detail.issues ? { issues: detail.issues } : {}),
+        ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
       });
     }
 
-    return payload as ActionRecord;
+    return payload as T;
   }
 }

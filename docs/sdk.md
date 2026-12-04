@@ -79,6 +79,14 @@ Throws `AdeiaTimeoutError` (carrying `actionId` and `lastStatus`) if the deadlin
 passes while the action is still in flight. That is not a failure of the action —
 a human may simply not have decided yet.
 
+## `getAudit(id)`
+
+Fetches the ordered, secret-free `AuditEvent[]` trail for one action (`GET /v1/actions/:id/audit`). Throws `AdeiaError` with `status: 404` for an unknown id or another project's action.
+
+## `listAudit(opts?)`
+
+Fetches the project-wide audit feed (`GET /v1/audit`), newest first. Accepts `{ limit?: number; cursor?: string }` and resolves with `{ events: AuditEvent[]; nextCursor: string | null }`.
+
 ## Errors
 
 ```ts
@@ -90,8 +98,9 @@ import { AdeiaError, AdeiaTimeoutError } from "@adeia/sdk";
 | Property | |
 |---|---|
 | `status` | HTTP status |
-| `code` | Server's machine-readable code: `unauthorized`, `not_found`, `invalid_request`, `internal_error` |
+| `code` | Server's machine-readable code: `unauthorized`, `not_found`, `invalid_request`, `params_key_required`, `rate_limited`, `internal_error` |
 | `issues` | Validation issue list, when the server sent one |
+| `retryAfterSeconds` | Numeric `Retry-After` header in seconds, when present (e.g. `429 rate_limited`) |
 
 ```ts
 try {

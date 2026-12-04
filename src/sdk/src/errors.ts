@@ -11,13 +11,19 @@ export class AdeiaError extends Error {
   readonly code: string;
   /** Validation issues, when the server returned any. */
   readonly issues?: unknown[];
+  /** Seconds to wait before retrying, when the server sent a Retry-After header (e.g. 429). */
+  readonly retryAfterSeconds?: number;
 
-  constructor(message: string, opts: { status: number; code: string; issues?: unknown[] }) {
+  constructor(
+    message: string,
+    opts: { status: number; code: string; issues?: unknown[]; retryAfterSeconds?: number },
+  ) {
     super(message);
     this.name = "AdeiaError";
     this.status = opts.status;
     this.code = opts.code;
     if (opts.issues) this.issues = opts.issues;
+    if (opts.retryAfterSeconds !== undefined) this.retryAfterSeconds = opts.retryAfterSeconds;
   }
 }
 

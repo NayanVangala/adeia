@@ -1,8 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
-import { createDb, migrate } from "../src/backend/src/db/client.node.ts";
+import { createDb, migrate, type Db } from "../src/backend/src/db/client.node.ts";
+import { createTursoDb } from "../src/backend/src/db/client.turso.ts";
 import { getAction, listAudit, type AuditRow } from "../src/backend/src/db/repo.ts";
-import { env } from "../src/backend/src/env.ts";
+import { requireDatabaseConfig } from "../src/backend/src/env.ts";
 
 /**
  * Prints one action's complete trail.
@@ -65,18 +66,30 @@ function printEvent(row: AuditRow): void {
 
 async function main(): Promise<void> {
   const actionId = process.argv[2];
-  if (!actionId) {
-    console.error("usage: npm run audit -- <actionId>");
+  if (actionId === "-h" || actionId === "--help") {
+    console.log("usage: npm run audit -- <actionId>");
+    console.log("Prints the complete append-only audit trail for one action (act_...).");
+    console.log("Uses TURSO_DATABASE_URL when configured, otherwise ADEIA_DB_PATH.");
+    return;
+  }
+  if (!actionId || actionId.startsWith("-")) {
+    console.error("usage: npm run audit -- <actionId>  (MISSING_ACTION_ID)");
     process.exitCode = 1;
     return;
   }
 
-  const db = createDb(env.ADEIA_DB_PATH);
-  migrate(db);
+  const database = requireDatabaseConfig();
+  const db: Db =
+    database.kind === "file"
+      ? createDb(database.path)
+      : createTursoDb(database.url, database.authToken);
+  if (database.kind === "file") migrate(db);
 
+  const dbLabel = database.kind === "file" ? database.path : new URL(database.url).host;
   const action = await getAction(db, actionId);
   if (!action) {
-    console.error(`no action ${actionId} in ${env.ADEIA_DB_PATH}`);
+    console.error(`no action ${actionId} in ${dbLabel} (ACTION_NOT_FOUND)`);
+    console.error("fix: pass a valid act_... id from `POST /v1/actions` or `GET /v1/audit`");
     process.exitCode = 1;
     return;
   }

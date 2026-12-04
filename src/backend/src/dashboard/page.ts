@@ -139,7 +139,7 @@ const STYLE = `
      are read. --slate on --ink clears AA. */
   .by-model {
     display: block; margin-top: 0.5rem; padding-left: 0.75rem;
-    border-left: 2px solid var(--cold); color: var(--cold);
+    border-left: 2px solid var(--machine); color: var(--machine);
     font-size: 0.8125rem; line-height: 1.45;
   }
 
@@ -1049,9 +1049,17 @@ const STYLE = `
   }
 `;
 
-function shell(title: string, body: string, os: "app" | "lock" = "app"): string {
+function shell(
+  title: string,
+  body: string,
+  os: "app" | "lock" = "app",
+  notch?: { title: string; sub: string },
+): string {
+  const notchAttrs = notch
+    ? ` data-notch-title="${escapeHtml(notch.title)}" data-notch-sub="${escapeHtml(notch.sub)}"`
+    : "";
   return `<!doctype html>
-<html lang="en" data-os="${os}">
+<html lang="en" data-os="${os}"${notchAttrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1084,6 +1092,7 @@ function shell(title: string, body: string, os: "app" | "lock" = "app"): string 
    and puts itself back, so the control never sits in a state that lies. */
 (function () {
   for (const b of document.querySelectorAll("[data-copy]")) {
+    const label = b.textContent || "Copy";
     b.addEventListener("click", function () {
       const src = document.getElementById(b.dataset.copy);
       if (!src || !navigator.clipboard) return;
@@ -1092,7 +1101,7 @@ function shell(title: string, body: string, os: "app" | "lock" = "app"): string 
           b.textContent = "Copied";
           b.setAttribute("data-copied", "");
           setTimeout(function () {
-            b.textContent = "Copy";
+            b.textContent = label;
             b.removeAttribute("data-copied");
           }, 1600);
         },
@@ -1473,7 +1482,10 @@ export function renderDashboard(view: DashboardView): string {
     ? `<section class="panel panel--key">
       <p style="margin:0">This is the only time it is shown. Adeia stores a hash, not the key,
       so it cannot be shown again — but you can generate a new one whenever you want.</p>
-      <div class="key">${escapeHtml(view.freshApiKey)}</div>
+      <div class="key-row">
+        <div class="key" id="fresh-api-key">${escapeHtml(view.freshApiKey)}</div>
+        <button class="btn btn--sm" type="button" data-copy="fresh-api-key">Copy key</button>
+      </div>
       <p class="warn">Anyone holding this key can ask Adeia to act inside your policy.
       Keep it out of screenshots and out of git.</p>
     </section>`
@@ -1756,7 +1768,18 @@ export function renderDashboard(view: DashboardView): string {
   </footer>
   `;
 
-  return shell(`${view.projectName} — Adeia`, body);
+  const notch =
+    view.counts.waiting > 0
+      ? {
+          title: `${view.counts.waiting} waiting`,
+          sub:
+            view.counts.waiting === 1
+              ? "an action needs your decision"
+              : "actions need your decision",
+        }
+      : { title: "all clear", sub: "nothing is waiting on you" };
+
+  return shell(`${view.projectName} — Adeia`, body, "app", notch);
 }
 
 /** Shown to a signed-out visitor. */

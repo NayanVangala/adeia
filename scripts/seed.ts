@@ -64,7 +64,19 @@ export const DEMO_HTTP_POLICY = {
 } as const;
 
 async function main(): Promise<void> {
-  const name = process.argv[2] ?? "demo";
+  const arg = process.argv[2];
+  if (arg === "-h" || arg === "--help") {
+    console.log("usage: npm run seed -- [projectName]");
+    console.log("Creates a project (default: demo), seeds starter payment + http policies, and prints an API key once.");
+    console.log("Uses TURSO_DATABASE_URL when configured, otherwise ADEIA_DB_PATH.");
+    return;
+  }
+  if (arg?.startsWith("-")) {
+    console.error(`unknown option: ${arg} (UNKNOWN_FLAG)\nusage: npm run seed -- [projectName]`);
+    process.exitCode = 1;
+    return;
+  }
+  const name = arg ?? "demo";
 
   /* The same resolution the server and `npm run db:migrate` use. Naming
      ADEIA_DB_PATH directly meant a deployment could be seeded and still start

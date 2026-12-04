@@ -42,6 +42,32 @@ if (M && !reduced.matches) {
  * independently as you reach them.
  * ------------------------------------------------------------------ */
 
+function revealItems(items) {
+  const anim = M.animate(
+    items,
+    { opacity: [0, 1], transform: ["translateY(18px)", "translateY(0px)"] },
+    {
+      /* A spring rather than a curve: the difference between an
+         element being placed and an element arriving. */
+      type: "spring",
+      stiffness: 180,
+      damping: 24,
+      mass: 0.9,
+      /* Computed, not typed. The cap keeps a long section from
+         taking a second and a half to finish landing. */
+      delay: M.stagger(0.055, { startDelay: 0.02 }),
+    },
+  );
+  const finish = () => {
+    for (const el of items) {
+      el.classList.add("is-in");
+      el.style.opacity = "1";
+      el.style.transform = "none";
+    }
+  };
+  Promise.resolve(anim && anim.finished).then(finish, finish);
+}
+
 function entrances() {
   const groups = new Map();
 
@@ -61,29 +87,32 @@ function entrances() {
       return ra.top - rb.top || ra.left - rb.left;
     });
 
+    /* Tall sections (like quickstart's 5000px #setup) can never satisfy a
+       percentage threshold on a standard laptop viewport. Observe each item
+       individually with `amount: "some"` (threshold 0) so every step reveals
+       as it enters view and nothing can stay stuck at opacity: 0. */
+    if (host.getBoundingClientRect().height > 1200) {
+      for (const el of items) {
+        M.inView(
+          el,
+          () => {
+            revealItems([el]);
+            return false;
+          },
+          { margin: "0px 0px -4% 0px", amount: "some" },
+        );
+      }
+      continue;
+    }
+
     M.inView(
       host,
       () => {
-        M.animate(
-          items,
-          { opacity: [0, 1], transform: ["translateY(18px)", "translateY(0px)"] },
-          {
-            /* A spring rather than a curve: the difference between an
-               element being placed and an element arriving. */
-            type: "spring",
-            stiffness: 180,
-            damping: 24,
-            mass: 0.9,
-            /* Computed, not typed. The cap keeps a long section from
-               taking a second and a half to finish landing. */
-            delay: M.stagger(0.055, { startDelay: 0.02 }),
-          },
-        );
-
+        revealItems(items);
         /* One-shot: an element that has arrived stays arrived. */
         return false;
       },
-      { margin: "0px 0px -12% 0px", amount: 0.15 },
+      { margin: "0px 0px -4% 0px", amount: "some" },
     );
   }
 }

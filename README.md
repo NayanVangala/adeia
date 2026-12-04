@@ -209,10 +209,10 @@ empty — payments are authorised and recorded, nothing settles.
 
 Known limits, named so they aren't mistaken for oversights: **no payment
 processor attached**, **the SDK is not published to npm** (it ships in this
-repo as a workspace), SQLite (no concurrent writers), email-only approvals, one
-approver per deployment, no rate limiting on `POST /v1/actions`, no API key
-rotation, and a daily cap that is per-currency and never converts.
+repo as a workspace), email-only approvals, one approver per deployment, and a
+daily cap that is per-currency and never converts.
 
-There is no hosted Adeia. Running it means running the server yourself — the
-API key comes from `npm run seed` on your own machine, and there is no signup,
-no dashboard, and no key issuance for anyone else.
+A hosted deployment runs at [`https://app.adeia.xyz/dashboard`](https://app.adeia.xyz/dashboard)
+(GitHub OAuth, project provisioning, API key rotation, and per-project rate
+limiting via `ADEIA_ACTIONS_PER_MINUTE`), and you can self-host the same server
+locally with SQLite or remotely with Turso.

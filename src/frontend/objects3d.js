@@ -161,9 +161,14 @@ async function start() {
     renderer.setScissorTest(false);
     renderer.clear();
     renderer.setScissorTest(true);
+    const pouring = document.documentElement.classList.contains("is-pouring");
     for (const o of objects) {
       const r = o.img.getBoundingClientRect();
-      if (r.width < 2 || r.bottom < -r.height || r.top > innerHeight + r.height || r.right < -r.width || r.left > innerWidth + r.width) continue;
+      if (r.width < 2 || r.bottom < -r.height || r.top > innerHeight + r.height || r.right < -r.width || r.left > innerWidth + r.width) {
+        if (!pouring && o.img.style.visibility === "hidden") o.img.style.visibility = "";
+        continue;
+      }
+      if (!first) o.img.style.visibility = "hidden";
       // Draw into a box a little larger than the image, so a tilted object
       // is never clipped at the image's edge.
       const pad = r.width * 0.25;
@@ -189,7 +194,11 @@ async function start() {
     }
     if (first) {
       first = false;
-      for (const o of objects) o.img.style.visibility = "hidden";
+      for (const o of objects) {
+        const r = o.img.getBoundingClientRect();
+        const inView = r.width >= 2 && r.bottom >= -r.height && r.top <= innerHeight + r.height && r.right >= -r.width && r.left <= innerWidth + r.width;
+        if (inView) o.img.style.visibility = "hidden";
+      }
       document.documentElement.classList.remove("is-arriving");
       if (a && !reduced) shown().then(() => reform(a.form));
     }

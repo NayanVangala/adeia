@@ -5,9 +5,8 @@ something; Adeia decides whether that request is inside the fence its human set,
 pauses for a human when it isn't, executes it when it is, and records the whole
 trail either way.
 
-These documents describe the system as built. The seven-phase build plan lives
-in [`../CLAUDE.md`](../CLAUDE.md); this folder is the reference you read when you
-want to know how a piece actually behaves.
+These documents describe the system as built. This folder is the reference you
+read when you want to know how a piece actually behaves.
 
 ## Contents
 

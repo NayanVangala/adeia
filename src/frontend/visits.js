@@ -13,10 +13,11 @@
   "use strict";
 
   var host = document.querySelector("[data-visits]");
-  if (!host) return;
+  var inline = document.getElementById("visit-count");
+  if (!host && !inline) return;
 
-  var totalEl = host.querySelector("[data-visits-total]");
-  if (!totalEl) return;
+  var totalEl = host ? host.querySelector("[data-visits-total]") : null;
+  if (host && !totalEl && !inline) return;
 
   /* Same origin unless the page names an API elsewhere, which it does in
      development, where the site is on :5173 and the server on :3000. */
@@ -48,8 +49,14 @@
     .then(function (data) {
       var total = Number(data && data.total);
       if (!Number.isFinite(total) || total < 0) throw new Error("bad payload");
-      totalEl.textContent = total.toLocaleString("en-US");
-      host.hidden = false;
+      var formatted = total.toLocaleString("en-US");
+      if (host && totalEl) {
+        totalEl.textContent = formatted;
+        host.hidden = false;
+      }
+      if (inline) {
+        inline.textContent = formatted + (total === 1 ? " visit" : " visits");
+      }
     })
     .catch(function () {
       /* Stays hidden. Deliberately silent — a landing page should not log
