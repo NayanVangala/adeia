@@ -1,4 +1,4 @@
-/* Adeia OS — the menubar, the notch, the Explore dock, the windows and
+/* Adeia OS — the menubar, the Explore dock, the windows and
    the theme switch, for every page that sets data-os on <html>.
 
    Loaded synchronously in <head> so the theme is on <html> before the
@@ -89,53 +89,9 @@
     bar.append(h("a", { class: "os-chip os-brand", href: "/" }, 'Adeia<span class="os-brand__long">&nbsp;permission layer</span>©'), end);
     body.prepend(bar);
 
-    /* ---------- the notch ---------- */
-    const announce = document.querySelector(".announce b");
-    const notchTitle =
-      root.dataset.notchTitle || (mode === "app" && announce ? announce.textContent.trim() : "Fence armed");
-    const notchSub =
-      root.dataset.notchSub ||
-      (mode === "app"
-        ? announce && /waiting/.test(announce.textContent) ? "an action needs your decision" : "nothing is waiting on you"
-        : "agents ask · rules decide · you approve");
-    /* The notch and the bezel's top edge are drawn in one layer under a goo
-       filter, so they fuse with curved shoulders. Opening grows the notch
-       itself, like macOS. The text sits in a separate layer above. */
-    const island = h(
-      "div",
-      { class: "os-island", "aria-hidden": "true" },
-      `<svg width="0" height="0" style="position:absolute">
-         <filter id="os-goo" x="-20%" y="-50%" width="140%" height="200%">
-           <feGaussianBlur in="SourceGraphic" stdDeviation="7"/>
-           <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"/>
-         </filter>
-       </svg>
-       <div class="os-island__goo"><i class="os-island__rim"></i><i class="os-island__neck"></i></div>`,
-    );
-    body.prepend(island);
     // The bezel is a real element, not a pseudo-element of the page, so it
     // can hold still while a page change swooshes the page underneath it.
     body.prepend(h("div", { class: "os-bezel", "aria-hidden": "true" }));
-    const notch = h(
-      "div",
-      { class: "os-notch", role: "status", tabindex: "0" },
-      `<span class="os-notch__cam" aria-hidden="true"></span>
-       <span class="os-notch__body">
-         <span class="os-notch__glyph" aria-hidden="true"></span>
-         <span class="os-notch__text"><b>${notchTitle}</b><span>${notchSub}</span></span>
-         <span class="os-notch__wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-       </span>`,
-    );
-    body.prepend(notch);
-    const openNotch = (on) => { notch.classList.toggle("is-open", on); island.classList.toggle("is-open", on); };
-    notch.addEventListener("mouseenter", () => openNotch(true));
-    notch.addEventListener("mouseleave", () => openNotch(false));
-    notch.addEventListener("focus", () => openNotch(true));
-    notch.addEventListener("blur", () => openNotch(false));
-    if (!reduced) {
-      setTimeout(() => openNotch(true), 900);
-      setTimeout(() => { if (!notch.matches(":hover, :focus")) openNotch(false); }, 4200);
-    }
 
     /* ---------- the Explore dock ---------- */
     const apps = PAGES.map(

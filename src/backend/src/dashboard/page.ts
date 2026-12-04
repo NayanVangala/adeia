@@ -1049,17 +1049,9 @@ const STYLE = `
   }
 `;
 
-function shell(
-  title: string,
-  body: string,
-  os: "app" | "lock" = "app",
-  notch?: { title: string; sub: string },
-): string {
-  const notchAttrs = notch
-    ? ` data-notch-title="${escapeHtml(notch.title)}" data-notch-sub="${escapeHtml(notch.sub)}"`
-    : "";
+function shell(title: string, body: string, os: "app" | "lock" = "app"): string {
   return `<!doctype html>
-<html lang="en" data-os="${os}"${notchAttrs}>
+<html lang="en" data-os="${os}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1067,7 +1059,7 @@ function shell(
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>${escapeHtml(title)}</title>
 <style>${STYLE}</style>
-<!-- The desktop the marketing site sits on: menubar, notch, Explore island,
+<!-- The desktop the marketing site sits on: menubar, Explore dock,
      windows, and the light/dark switch. os.js is synchronous so the theme is
      set before first paint; everything else it does is enhancement. -->
 <link rel="stylesheet" href="/styles/os.css">
@@ -1768,18 +1760,7 @@ export function renderDashboard(view: DashboardView): string {
   </footer>
   `;
 
-  const notch =
-    view.counts.waiting > 0
-      ? {
-          title: `${view.counts.waiting} waiting`,
-          sub:
-            view.counts.waiting === 1
-              ? "an action needs your decision"
-              : "actions need your decision",
-        }
-      : { title: "all clear", sub: "nothing is waiting on you" };
-
-  return shell(`${view.projectName} — Adeia`, body, "app", notch);
+  return shell(`${view.projectName} — Adeia`, body);
 }
 
 /** Shown to a signed-out visitor. */

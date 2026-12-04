@@ -7,8 +7,7 @@
    inside an 8px translucent frame. Two lights: close and minimise.
 
    Every value comes from tokens.css, so the dark desk is a token swap.
-   The notch and the dock stay black in both themes: they are
-   hardware, not paint.
+   The dock stays black in both themes: it is hardware, not paint.
    --------------------------------------------------------------- */
 
 [data-os] {
@@ -172,8 +171,7 @@
 .os-dock button:focus-visible,
 .os-dock a:focus-visible,
 .win__light:focus-visible,
-.ico:focus-visible,
-.os-notch:focus-visible {
+.ico:focus-visible {
   outline: 2px solid var(--person);
   outline-offset: 2px;
 }
@@ -236,84 +234,6 @@
 
 [data-theme="dark"] .os-switch::after {
   transform: translateX(16px);
-}
-
-/* ---------- the notch ---------- */
-
-.os-notch {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 188px;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 0 0 16px 16px;
-  background: var(--os-ink);
-  color: #ffffff;
-  transform: translateX(-50%);
-  overflow: hidden;
-  transition:
-    width var(--mid-dur) var(--ease),
-    height var(--mid-dur) var(--ease),
-    border-radius var(--mid-dur) var(--ease);
-}
-
-.os-notch__cam {
-  margin-left: auto;
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #2c3a52, #07090c 60%);
-  box-shadow: inset 0 0 0 1.5px #16181c;
-}
-
-.os-notch__glyph {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--sweep);
-  opacity: 0;
-  transition: opacity var(--quick) var(--ease);
-}
-
-.os-notch__text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity var(--quick) var(--ease), transform var(--quick) var(--ease);
-}
-
-.os-notch__text b {
-  font: 600 14px/1.1 var(--sans);
-  white-space: nowrap;
-}
-
-.os-notch__text span {
-  font: 400 12px/1.2 var(--sans);
-  color: #b7b7b7;
-  white-space: nowrap;
-}
-
-.os-notch.is-open {
-  width: min(380px, calc(100vw - 24px));
-  height: 62px;
-  border-radius: 0 0 24px 24px;
-}
-
-.os-notch.is-open .os-notch__text,
-.os-notch.is-open .os-notch__glyph {
-  opacity: 1;
-  transform: none;
-  transition-delay: 120ms;
 }
 
 /* ---------- the Explore dock ---------- */
@@ -1275,13 +1195,6 @@ canvas.desk__hero {
     padding: 4px 10px;
   }
 
-  /* A phone already has its own notch. Hide the liquid island too so it
-     never drops a black slab across the mobile menubar. */
-  .os-notch,
-  .os-island {
-    display: none;
-  }
-
   .desk {
     display: flex;
     flex-direction: column;
@@ -1747,108 +1660,6 @@ html.is-booting {
   }
 }
 
-/* ---------- the notch, dressed ----------
-   Same ink as the bezel so it reads as one piece of glass, a lens with a
-   glint, a breathing status light, and a springier open. */
-
-.os-notch {
-  top: 0;
-  height: 34px;
-  background:
-    linear-gradient(180deg, #0b0b0e 0%, #121219 100%);
-  box-shadow:
-    inset 0 -1px 0 rgb(255 255 255 / 0.07),
-    0 10px 30px -12px rgb(0 0 0 / 0.5);
-  transition:
-    width 0.6s cubic-bezier(0.3, 1.35, 0.45, 1),
-    height 0.6s cubic-bezier(0.3, 1.35, 0.45, 1),
-    border-radius 0.6s cubic-bezier(0.3, 1.35, 0.45, 1),
-    box-shadow 0.4s var(--ease);
-}
-
-/* The status light, idle at the left of the closed notch. */
-.os-notch::before {
-  content: "";
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -3.5px;
-  border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 0 0 rgb(74 222 128 / 0.6);
-  animation: notch-pulse 2.4s ease-out infinite;
-  transition: opacity 0.2s var(--ease);
-}
-
-.os-notch.is-open::before {
-  opacity: 0;
-}
-
-@keyframes notch-pulse {
-  0% { box-shadow: 0 0 0 0 rgb(74 222 128 / 0.55); }
-  70% { box-shadow: 0 0 0 7px rgb(74 222 128 / 0); }
-  100% { box-shadow: 0 0 0 0 rgb(74 222 128 / 0); }
-}
-
-.os-notch__cam {
-  position: relative;
-  width: 10px;
-  height: 10px;
-  background: radial-gradient(circle at 50% 50%, #1d2b4a 0 30%, #0a0d14 45%, #050608 70%);
-  box-shadow: inset 0 0 0 1.5px #1a1c22, 0 0 0 1px rgb(255 255 255 / 0.04);
-}
-
-.os-notch__cam::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: rgb(150 180 255 / 0.55);
-}
-
-.os-notch__glyph {
-  position: relative;
-  overflow: hidden;
-  background: conic-gradient(from 0deg, #3e6cff, #8b5cf6, #22d3ee, #3e6cff);
-  animation: notch-glyph 4s linear infinite;
-}
-
-.os-notch__glyph::after {
-  content: "a.";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font: 700 13px/1 var(--sans);
-  color: #fff;
-  animation: notch-glyph 4s linear infinite reverse;
-}
-
-@keyframes notch-glyph {
-  to { rotate: 360deg; }
-}
-
-.os-notch.is-open {
-  height: 66px;
-  border-radius: 0 0 28px 28px;
-  box-shadow:
-    inset 0 -1px 0 rgb(255 255 255 / 0.08),
-    0 20px 40px -14px rgb(30 20 90 / 0.55);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .os-notch::before,
-  .os-notch__glyph,
-  .os-notch__glyph::after {
-    animation: none;
-  }
-}
-
 /* ---------- live objects (objects3d.js) ---------- */
 
 .objects3d {
@@ -1892,7 +1703,6 @@ html.is-booting {
   from { transform: translateY(100%); }
 }
 
-.os-notch { view-transition-name: os-notch; }
 .os-dock { view-transition-name: os-dock; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2052,196 +1862,6 @@ html.is-arriving img[src*="/3d/icon-"],
 html.is-arriving img.desk__hero,
 html.is-arriving img.dash-3d {
   visibility: hidden;
-}
-
-
-/* ---------- the notch, liquid ----------
-   Three shapes under one goo filter (os.js): the bezel's top edge, the
-   notch, and a drop that falls out of it when it opens. The filter fuses
-   them, which is what gives the notch curved shoulders into the bezel and
-   lets the drop stretch out of it like liquid. The words ride on top.
-   Opening goes down, under the menubar, never sideways over its chips. */
-
-.os-island {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 70;
-  height: 150px;
-  pointer-events: none;
-  view-transition-name: os-island;
-}
-
-.os-island__goo {
-  position: absolute;
-  inset: 0;
-  filter: url(#os-goo);
-}
-
-.os-island__goo i {
-  position: absolute;
-  left: 50%;
-  display: block;
-  background: #0b0b0e;
-  translate: -50% 0;
-}
-
-.os-island__rim {
-  top: -20px;
-  width: 100%;
-  height: 26px;
-}
-
-.os-island__neck {
-  top: 0;
-  width: 196px;
-  height: 36px;
-  border-radius: 0 0 18px 18px;
-  transition:
-    width 0.5s cubic-bezier(0.32, 1.25, 0.45, 1),
-    height 0.5s cubic-bezier(0.32, 1.25, 0.45, 1),
-    border-radius 0.5s cubic-bezier(0.32, 1.25, 0.45, 1);
-}
-
-/* Opens like the macOS notch: one shape grows wider and taller. */
-.os-island.is-open .os-island__neck {
-  width: min(300px, calc(100vw - 32px));
-  height: 80px;
-  border-radius: 0 0 26px 26px;
-}
-
-/* The interactive layer: transparent, sized to whatever is showing. */
-.os-notch {
-  top: 0;
-  width: 196px;
-  height: 36px;
-  padding: 0;
-  overflow: visible;
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-  z-index: 71;
-  view-transition-name: os-notch;
-  transition: height 0s 0.3s, width 0s 0.3s;
-}
-
-.os-notch.is-open {
-  width: min(300px, calc(100vw - 32px));
-  height: 80px;
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-  transition: none;
-}
-
-/* Placed from the centre, so they stay inside the notch while the
-   transparent hit area is still open-sized during the close. */
-.os-notch::before {
-  left: calc(50% - 82px);
-  top: 18px;
-  margin-top: -3.5px;
-  transition: left 0.55s cubic-bezier(0.3, 1.3, 0.4, 1), opacity 0.2s;
-}
-
-.os-notch.is-open::before {
-  opacity: 1;
-  left: calc(50% - min(150px, 50vw - 16px) + 20px);
-}
-
-.os-notch__cam {
-  position: absolute;
-  top: 13px;
-  right: calc(50% - 86px);
-  margin: 0;
-  transition: right 0.55s cubic-bezier(0.3, 1.3, 0.4, 1);
-}
-
-.os-notch.is-open .os-notch__cam {
-  right: calc(50% - min(150px, 50vw - 16px) + 20px);
-}
-
-.os-notch__body {
-  position: absolute;
-  left: 50%;
-  top: 32px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(300px, calc(100vw - 32px));
-  height: 44px;
-  padding: 0 18px;
-  translate: -50% 0;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-.os-notch.is-open .os-notch__body {
-  opacity: 1;
-  transition: opacity 0.3s ease 0.15s;
-}
-
-.os-notch__glyph,
-.os-notch__text,
-.os-notch.is-open .os-notch__glyph,
-.os-notch.is-open .os-notch__text {
-  opacity: 1;
-  transform: none;
-  transition: none;
-}
-
-.os-notch__glyph {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-}
-
-.os-notch__text {
-  flex: 1;
-}
-
-.os-notch__text b {
-  font-size: 13px;
-}
-
-.os-notch__text span {
-  font-size: 11px;
-}
-
-/* A small live meter at the right of the open notch. */
-.os-notch__wave {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 16px;
-}
-
-.os-notch__wave i {
-  width: 3px;
-  height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(#a78bfa, #3e6cff);
-  transform-origin: 50% 50%;
-  animation: notch-wave 1.1s ease-in-out infinite;
-}
-
-.os-notch__wave i:nth-child(2) { animation-delay: -0.3s; }
-.os-notch__wave i:nth-child(3) { animation-delay: -0.6s; }
-.os-notch__wave i:nth-child(4) { animation-delay: -0.15s; }
-
-@keyframes notch-wave {
-  0%, 100% { transform: scaleY(0.3); }
-  50% { transform: scaleY(1); }
-}
-
-@media (max-width: 860px) {
-  .os-island__rim { top: -22px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .os-island__neck { transition: none; }
-  .os-notch__wave i { animation: none; }
 }
 
 

@@ -831,12 +831,12 @@ describe("deleting a project", () => {
     expect(first).toContain('data-copy="fresh-api-key"');
   });
 
-  it("carries the live waiting count in notch data attributes on non-overview tabs", async () => {
+  it("shows the live waiting badge on Overview tab when viewing non-overview tabs", async () => {
     const me = await established("me", "1");
     await requestAction(h.deps, me.projectId, paymentRequest(50_000));
 
     const policyPage = await (await get(`/dashboard?p=${me.projectId}&tab=policy`, me.cookie)).text();
-    expect(policyPage).toContain('data-notch-title="1 waiting"');
-    expect(policyPage).toContain('data-notch-sub="an action needs your decision"');
+    expect(policyPage).toContain("Overview <b>1</b>");
+    expect(policyPage).not.toContain("data-notch-");
   });
 });
